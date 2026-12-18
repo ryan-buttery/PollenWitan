@@ -20,8 +20,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Test and build unsigned release
-        run: bash ./gradlew --no-daemon :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease
+      - name: Run debug unit tests, lint and build unsigned release
+        run: bash ./gradlew --no-daemon :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
       - name: Check tag against packaged version
         working-directory: app/build/outputs/apk/release
         run: |

@@ -1,7 +1,7 @@
 name: Android CI
 on:
   push:
-    branches: [master, automation/android-releases]
+    branches: [master, automation/android-releases, fix/pollen-release-tests]
   pull_request:
     branches: [master]
   workflow_dispatch:
@@ -19,6 +19,6 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Build, test and lint
-        run: bash ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+        run: bash ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:lintRelease :app:assembleRelease
       - name: Check unsigned release output
         run: test -s app/build/outputs/apk/release/app-release-unsigned.apk
