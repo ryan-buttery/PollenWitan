@@ -3,23 +3,36 @@ package com.ryan.pollenwitan.domain.model
 import java.time.LocalDate
 import java.time.MonthDay
 
+enum class SeasonStatus { OffSeason, PreSeason, InSeason }
+
+data class PollenSeason(val start: MonthDay, val end: MonthDay) {
+    fun preSeasonStart(year: Int): LocalDate = start.atYear(year).minusWeeks(4)
+
+    fun statusOn(date: LocalDate): SeasonStatus {
+        val startDate = start.atYear(date.year)
+        return when {
+            date in startDate..end.atYear(date.year) -> SeasonStatus.InSeason
+            date in preSeasonStart(date.year)..<startDate -> SeasonStatus.PreSeason
+            else -> SeasonStatus.OffSeason
+        }
+    }
+}
+
 object PollenSeasonCalendar {
-
-    private const val PRE_SEASON_WEEKS = 4L
-
-    // Typical season start dates for Central Europe (Poznań region)
-    val seasonStart: Map<PollenType, MonthDay> = mapOf(
-        PollenType.Alder to MonthDay.of(2, 15),     // Mid-February
-        PollenType.Birch to MonthDay.of(4, 1),       // Early April
-        PollenType.Grass to MonthDay.of(5, 15),      // Mid-May
-        PollenType.Mugwort to MonthDay.of(7, 15),    // Mid-July
-        PollenType.Ragweed to MonthDay.of(8, 1),     // Early August
-        PollenType.Olive to MonthDay.of(5, 25)       // Late May
+    // Inclusive ends follow the last pollen interval in the OBAŚ Region II calendar (Poznań).
+    // Olive uses the Mediterranean season because it is absent from the regional calendar.
+    val seasons = mapOf(
+        PollenType.Alder to PollenSeason(MonthDay.of(2, 15), MonthDay.of(3, 31)),
+        PollenType.Birch to PollenSeason(MonthDay.of(4, 1), MonthDay.of(5, 10)),
+        PollenType.Grass to PollenSeason(MonthDay.of(5, 15), MonthDay.of(9, 20)),
+        PollenType.Olive to PollenSeason(MonthDay.of(5, 25), MonthDay.of(6, 30)),
+        PollenType.Mugwort to PollenSeason(MonthDay.of(7, 15), MonthDay.of(10, 10)),
+        PollenType.Ragweed to PollenSeason(MonthDay.of(8, 1), MonthDay.of(10, 10))
     )
 
     /**
      * Returns pollen types whose pre-season alert window includes [today].
-     * The window is a 7-day range starting [PRE_SEASON_WEEKS] weeks before the season start.
+     * The window is a 7-day range starting four weeks before the season start.
      * Only considers allergens in [trackedAllergens].
      */
     fun preSeasonAlerts(
@@ -27,9 +40,7 @@ object PollenSeasonCalendar {
         today: LocalDate
     ): List<PollenType> {
         return trackedAllergens.filter { type ->
-            val start = seasonStart[type] ?: return@filter false
-            val seasonStartDate = start.atYear(today.year)
-            val alertStart = seasonStartDate.minusWeeks(PRE_SEASON_WEEKS)
+            val alertStart = seasons[type]?.preSeasonStart(today.year) ?: return@filter false
             val alertEnd = alertStart.plusDays(6)
             today in alertStart..alertEnd
         }
@@ -40,7 +51,7 @@ object PollenSeasonCalendar {
      * for display in notifications.
      */
     fun seasonStartDisplay(type: PollenType, today: LocalDate): String {
-        val start = seasonStart[type] ?: return ""
+        val start = seasons[type]?.start ?: return ""
         val date = start.atYear(today.year)
         return java.time.format.DateTimeFormatter.ofPattern("MMMM d").format(date)
     }
