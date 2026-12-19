@@ -273,8 +273,8 @@
     <!-- Pollen Calendar -->
     <string name="nav_pollen_calendar">Kalendarz pyłkowy</string>
     <string name="calendar_title">Kalendarz sezonu pyłkowego</string>
-    <string name="calendar_intro">Typowe daty sezonu pyłkowego dla Europy Środkowej (region Poznania). Te daty są używane do przedsezonowych alertów o lekach.</string>
-    <string name="calendar_season_start">Początek sezonu: %1$s</string>
+    <string name="calendar_intro">Termin przypomnienia o lekach zależy od daty rozpoczęcia sezonu pylenia danej rośliny.</string>
+    <string name="calendar_season_range">Sezon od %1$s do %2$s</string>
     <string name="calendar_pre_season_from">Alert przedsezonowy od: %1$s</string>
     <string name="calendar_pre_season_now">Przedsezon — rozważ rozpoczęcie przyjmowania leków</string>
     <string name="calendar_in_season">Aktualnie w sezonie</string>
@@ -282,7 +282,7 @@
     <string name="calendar_legend_in_season">W sezonie</string>
     <string name="calendar_legend_pre_season">Okno alertu przedsezonowego</string>
     <string name="calendar_legend_off_season">Poza sezonem</string>
-    <string name="calendar_disclaimer">Daty są przybliżone i oparte na typowych danych aerobiologicznych dla Europy Środkowej. Rzeczywisty termin sezonu różni się w zależności od roku i warunków pogodowych.</string>
+    <string name="calendar_disclaimer">Podane daty są orientacyjne i dotyczą okolic Poznania. W przypadku oliwki dotyczą regionu śródziemnomorskiego. Terminy pylenia zależą od pogody w danym roku.</string>
 
     <!-- Useful Information -->
     <string name="nav_useful_info">Przydatne informacje</string>
