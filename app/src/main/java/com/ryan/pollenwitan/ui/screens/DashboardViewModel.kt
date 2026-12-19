@@ -16,6 +16,8 @@ import com.ryan.pollenwitan.domain.model.MedicineType
 import com.ryan.pollenwitan.domain.model.SymptomDiaryEntry
 import com.ryan.pollenwitan.domain.model.UserProfile
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -118,8 +120,9 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DashboardUiState())
 
+    private var conditionsJob: Job? = null
+
     init {
-        refresh()
         // Re-fetch when effective location changes (global location or profile selection)
         viewModelScope.launch {
             var previousLat: Double? = null
@@ -132,10 +135,8 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
                 val selectedProfile = profiles.find { it.id == selectedId }
                 ProfileRepository.resolveLocation(selectedProfile, globalLocation)
             }.collect { location ->
-                if (previousLat != null &&
-                    (previousLat != location.latitude || previousLon != location.longitude)
-                ) {
-                    refresh()
+                if (previousLat != location.latitude || previousLon != location.longitude) {
+                    loadConditions(manual = false)
                 }
                 previousLat = location.latitude
                 previousLon = location.longitude
@@ -144,16 +145,16 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun refresh() {
-        viewModelScope.launch {
-            // If we already have data, run the refresh in the background and keep
-            // existing content visible. If this is the first load (or a previous
-            // load errored), fall back to the full Loading screen.
-            val hasData = _weatherState.value is WeatherState.Success
-            if (hasData) {
-                _isRefreshing.value = true
-            } else {
-                _weatherState.value = WeatherState.Loading
-            }
+        if (conditionsJob?.isActive != true) loadConditions(manual = true)
+    }
+
+    private fun loadConditions(manual: Boolean) {
+        conditionsJob?.cancel()
+        conditionsJob = viewModelScope.launch {
+            // Keep existing readings only for a refresh of the same location.
+            val hasData = manual && _weatherState.value is WeatherState.Success
+            _isRefreshing.value = hasData
+            if (!hasData) _weatherState.value = WeatherState.Loading
 
             try {
                 val globalLocation = locationRepository.getLocation().first()
@@ -161,10 +162,13 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
                 val selectedId = profileRepository.getSelectedProfileId().first()
                 val selectedProfile = profiles.find { it.id == selectedId }
                 val location = ProfileRepository.resolveLocation(selectedProfile, globalLocation)
-                airQualityRepository.getCurrentConditions(
+                val result = airQualityRepository.getCurrentConditions(
                     location.latitude,
-                    location.longitude
-                ).fold(
+                    location.longitude,
+                    forceRefresh = manual
+                )
+                if (!isActive) return@launch
+                result.fold(
                     onSuccess = { _weatherState.value = WeatherState.Success(it, it.fetchedAtMillis) },
                     onFailure = {
                         // Only blow away existing content if there was none to begin with;
@@ -175,7 +179,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
                     }
                 )
             } finally {
-                _isRefreshing.value = false
+                if (isActive) _isRefreshing.value = false
             }
         }
     }

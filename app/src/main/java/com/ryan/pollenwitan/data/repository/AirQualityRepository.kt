@@ -36,7 +36,8 @@ class AirQualityRepository(context: Context) {
 
     suspend fun getCurrentConditions(
         latitude: Double,
-        longitude: Double
+        longitude: Double,
+        forceRefresh: Boolean = false
     ): Result<CurrentConditions> = runCatching {
         coroutineScope {
             val now = LocalDateTime.now().truncatedTo(ChronoUnit.HOURS)
@@ -48,10 +49,10 @@ class AirQualityRepository(context: Context) {
             // Run the air-quality fetch (required) and the weather fetch (best-effort)
             // in parallel. Weather failures degrade gracefully to a null context row.
             val airQualityDeferred = async {
-                fetchOrCache(latitude, longitude, forecastDays = 1)
+                fetchOrCache(latitude, longitude, forecastDays = 1, forceRefresh = forceRefresh)
             }
             val weatherDeferred = async {
-                runCatching { fetchWeatherOrCache(latitude, longitude, forecastDays = 1) }
+                runCatching { fetchWeatherOrCache(latitude, longitude, forecastDays = 1, forceRefresh = forceRefresh) }
                     .onFailure { Log.w(TAG, "Weather fetch failed; falling back to null", it) }
                     .getOrNull()
             }
@@ -59,7 +60,7 @@ class AirQualityRepository(context: Context) {
             var (response, fetchedAt) = airQualityDeferred.await()
             var index = findIndex(response.hourly)
 
-            if (index == -1) {
+            if (index == -1 && !forceRefresh) {
                 // Cached data doesn't cover the current hour (e.g. day boundary crossed); force a live fetch
                 val fresh = fetchOrCache(latitude, longitude, forecastDays = 1, forceRefresh = true)
                 response = fresh.first
@@ -167,13 +168,14 @@ class AirQualityRepository(context: Context) {
     private suspend fun fetchWeatherOrCache(
         latitude: Double,
         longitude: Double,
-        forecastDays: Int
+        forecastDays: Int,
+        forceRefresh: Boolean
     ): WeatherForecastResponse {
         val roundedLat = roundCoord(latitude)
         val roundedLon = roundCoord(longitude)
         val now = System.currentTimeMillis()
 
-        val cached = dao.getLatest(
+        val cached = if (forceRefresh) null else dao.getLatest(
             roundedLat, roundedLon, forecastDays, CachedForecastEntity.ENDPOINT_WEATHER
         )
         if (cached != null && (now - cached.fetchedAtMillis) < CACHE_MAX_AGE_MS) {
