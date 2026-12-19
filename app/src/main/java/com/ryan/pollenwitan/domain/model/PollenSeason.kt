@@ -56,3 +56,16 @@ object PollenSeasonCalendar {
         return java.time.format.DateTimeFormatter.ofPattern("MMMM d").format(date)
     }
 }
+
+// Illustrative monthly intensity within the reference seasons, not a live forecast.
+fun PollenType.typicalIntensity(month: Int): Int {
+    val profile = when (this) {
+        PollenType.Alder ->   "023000000000"
+        PollenType.Birch ->   "000310000000"
+        PollenType.Grass ->   "000013321000"
+        PollenType.Olive ->   "000013000000"
+        PollenType.Mugwort -> "000000132100"
+        PollenType.Ragweed -> "000000023100"
+    }
+    return profile[month - 1].digitToInt()
+}

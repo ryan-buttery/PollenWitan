@@ -14,6 +14,8 @@ val keystoreProperties = Properties().apply {
     }
 }
 
+val hasReleaseKeystore = keystoreProperties.getProperty("storeFile")?.isNotBlank() == true
+
 android {
 namespace = "com.ryan.pollenwitan"
     compileSdk {
@@ -26,14 +28,14 @@ namespace = "com.ryan.pollenwitan"
         applicationId = "com.ryan.pollenwitan"
         minSdk = 26
         targetSdk = 36
-        versionCode = 15
-        versionName = "1.1.3"
+        versionCode = 16
+        versionName = "1.2.0"
     }
 
     signingConfigs {
-        if (keystorePropertiesFile.isFile) {
+        if (hasReleaseKeystore) {
             create("release") {
-                storeFile = file(keystoreProperties.getProperty("storeFile", ""))
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
                 storePassword = keystoreProperties.getProperty("storePassword", "")
                 keyAlias = keystoreProperties.getProperty("keyAlias", "")
                 keyPassword = keystoreProperties.getProperty("keyPassword", "")
@@ -46,7 +48,7 @@ namespace = "com.ryan.pollenwitan"
             isMinifyEnabled = false
             applicationIdSuffix = ".debug"
             resValue("string", "app_name", "PollenWitan (Debug)")
-            if (keystorePropertiesFile.isFile) {
+            if (hasReleaseKeystore) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
@@ -60,7 +62,7 @@ namespace = "com.ryan.pollenwitan"
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            if (keystorePropertiesFile.isFile) {
+            if (hasReleaseKeystore) {
                 signingConfig = signingConfigs.getByName("release")
             }
             isDebuggable = true // Intentional: required for profiling with Android Studio
@@ -73,7 +75,7 @@ namespace = "com.ryan.pollenwitan"
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            if (keystorePropertiesFile.isFile) {
+            if (hasReleaseKeystore) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }

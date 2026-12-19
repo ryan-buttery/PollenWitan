@@ -12,6 +12,10 @@ import com.ryan.pollenwitan.domain.model.UserProfile
 import java.time.LocalDate
 
 internal object PollenCheckLogic {
+    // Reserve five bits for all 24 hourly slots and a separate space for escalations.
+    fun doseId(profile: Int, assignment: Int, slot: Int, missed: Boolean = false): Int =
+        (if (missed) 0x20000000 else 0x10000000) or (profile shl 16) or (assignment shl 5) or slot
+
 
     data class ThresholdBreach(
         val type: PollenType,

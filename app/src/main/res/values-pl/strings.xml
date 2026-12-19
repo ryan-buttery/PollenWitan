@@ -54,6 +54,12 @@
     <string name="dashboard_no_tracked_allergens">Brak śledzonych alergenów</string>
     <string name="dashboard_air_quality">Jakość powietrza</string>
     <string name="dashboard_european_aqi">Europejski AQI</string>
+    <string name="dashboard_weather_context">Pogoda</string>
+    <string name="dashboard_weather_wind_label">Wiatr</string>
+    <string name="dashboard_weather_wind_value">%1$d km/h %2$s</string>
+    <string name="dashboard_weather_rain_label">Deszcz</string>
+    <string name="dashboard_weather_rain_value">%1$d%%</string>
+    <string name="dashboard_weather_content_description">Wiatr %1$d km/h, kierunek: %2$s, prawdopodobieństwo deszczu: %3$d%%</string>
     <string name="dashboard_medicines">Leki</string>
     <string name="dashboard_dose_format">%1$d %2$s</string>
 
@@ -144,7 +150,7 @@
     <string name="settings_notifications">Powiadomienia</string>
     <string name="settings_grant_notification_permission">Przyznaj uprawnienia do powiadomień</string>
     <string name="settings_morning_briefing">Poranny raport</string>
-    <string name="settings_morning_briefing_desc">Codzienne podsumowanie o %1$s</string>
+    <string name="settings_morning_briefing_desc">Codzienne podsumowanie najwcześniej o %1$s. Jeśli brak wyraźnego szczytu, obowiązuje ta godzina.</string>
     <string name="settings_hour">Godzina:</string>
     <string name="settings_threshold_alerts">Alerty progowe</string>
     <string name="settings_threshold_alerts_desc">Alert gdy pyłki osiągną poziom Wysoki lub Bardzo wysoki</string>
@@ -200,6 +206,7 @@
     <string name="profile_dose">Dawka</string>
     <string name="profile_times_per_day">Razy/dzień</string>
     <string name="profile_reminder_hours">Godziny przypomnień</string>
+    <string name="profile_reminder_hours_hint">Wybrano %1$d z %2$d</string>
     <string name="profile_add_medicine">Dodaj lek</string>
 
     <!-- Profile list -->
@@ -248,6 +255,8 @@
     <string name="validation_invalid_longitude">Długość geograficzna musi być między -180 a 180</string>
     <string name="validation_invalid_threshold">Wartości progowe muszą być dodatnie i w kolejności rosnącej</string>
     <string name="validation_invalid_dose">Dawka musi wynosić 1–999, a częstotliwość 1–24 razy dziennie</string>
+    <string name="validation_invalid_reminder_hour">Wybierz godzinę przypomnienia od 00:00 do 23:00</string>
+    <string name="validation_too_many_reminders">Wybierz najwyżej jedno przypomnienie na dawkę</string>
 
     <!-- Cross-reactivity -->
     <string name="nav_cross_reactivity">Reakcje krzyżowe</string>
@@ -323,6 +332,9 @@
     <string name="symptom_checkin_prompt_early">Wróć wieczorem, żeby zapisać dzisiejsze objawy.</string>
     <string name="symptom_checkin_button_evening">Zapisz wieczorny przegląd</string>
     <string name="symptom_checkin_button_update">Zaktualizuj przegląd</string>
+    <string name="symptom_checkin_notes_label">Notatki (opcjonalnie)</string>
+    <string name="symptom_checkin_notes_placeholder">Czy warto coś jeszcze zapisać? Np. po pracy w ogrodzie objawy się nasiliły.</string>
+    <string name="symptom_diary_notes_heading">Notatki</string>
     <string name="symptom_avg_severity">Śr. nasilenie: %1$.1f</string>
     <string name="nav_symptom_diary">Dziennik objawów</string>
     <string name="symptom_diary_title">Dziennik objawów</string>
@@ -520,4 +532,21 @@
     <string name="db_reset_message">Lokalna pamięć podręczna prognozy nie mogła zostać odszyfrowana i musiała zostać wyczyszczona. Twoje profile i ustawienia nie zostały zmienione. Nowe dane prognozy zostaną pobrane automatycznie.</string>
     <string name="keystore_reset_title">Ustawienia zresetowane</string>
     <string name="keystore_reset_message">Ustawienia zabezpieczeń urządzenia zostały zmienione i zaszyfrowane dane aplikacji nie mogły zostać odzyskane. Profile, leki i preferencje zostały zresetowane. Prosimy o ponowną konfigurację ustawień.</string>
+    <string name="week_heading">Ostatnie 7 dni</string>
+    <string name="week_empty">Brak danych. Dodaj wpis w dzienniku, aby zobaczyć podsumowanie tygodnia.</string>
+    <string name="week_average">Średnie nasilenie objawów %1$.1f/5 · Dni z wpisem %2$d/7</string>
+    <string name="week_extremes">Najlepszy dzień %1$s (%2$.1f) · Najgorszy %3$s (%4$.1f)</string>
+    <string name="week_adherence">Potwierdzone dawki w dniach z wpisami · %1$d%%</string>
+    <string name="week_pollen">Najwyższe odnotowane stężenie pyłku · %1$s</string>
+    <string name="insight_strong">%1$s — silna korelacja stężenia pyłku z nasileniem objawów. Zobacz szczegóły →</string>
+    <string name="med_compare">Skuteczność leków</string>
+    <string name="med_counts">Dni z potwierdzoną dawką · %1$d\nDni bez potwierdzonej dawki · %2$d</string>
+    <string name="med_insufficient">Za mało danych. Potrzeba co najmniej 5 dni z wpisami w każdej grupie.</string>
+    <string name="med_means">Średnie nasilenie objawów z potwierdzoną dawką · %1$.1f/5\nBez potwierdzonej dawki · %2$.1f/5</string>
+    <string name="med_change">Różnica w dniach z potwierdzoną dawką · %1$+.1f%%</string>
+    <string name="med_zero">Nie można obliczyć różnicy procentowej, bo średnia porównawcza wynosi zero.</string>
+    <string name="med_caution">Brak wpisu może oznaczać nieodnotowaną dawkę. Porównanie nie dowodzi związku przyczynowego.</string>
+    <string name="season_now">Typowe natężenie · Bieżący miesiąc — %1$s</string>
+    <string name="season_related">%1$s · Możliwe reakcje krzyżowe z żywnością — %2$s</string>
+    <string name="peak_lead">Powiadom %1$d min przed szczytem pylenia</string>
 </resources>

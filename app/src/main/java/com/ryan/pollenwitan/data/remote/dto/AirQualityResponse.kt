@@ -21,5 +21,8 @@ data class HourlyData(
     @SerialName("olive_pollen") val olivePollen: List<Double?>? = null,
     @SerialName("pm2_5") val pm25: List<Double?>? = null,
     val pm10: List<Double?>? = null,
-    @SerialName("european_aqi") val europeanAqi: List<Int?>? = null
+    @SerialName("european_aqi") val europeanAqi: List<Int?>? = null,
+    @SerialName("wind_speed_10m") val windSpeed10m: List<Double?>? = null,
+    @SerialName("wind_direction_10m") val windDirection10m: List<Double?>? = null,
+    @SerialName("precipitation_probability") val precipitationProbability: List<Int?>? = null
 )

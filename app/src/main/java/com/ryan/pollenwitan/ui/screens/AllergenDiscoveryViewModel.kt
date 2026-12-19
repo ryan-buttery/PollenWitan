@@ -1,6 +1,8 @@
 package com.ryan.pollenwitan.ui.screens
 
 import android.app.Application
+import com.ryan.pollenwitan.data.local.DoseHistoryEntity
+import com.ryan.pollenwitan.domain.model.SymptomDiaryEntry
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ryan.pollenwitan.data.repository.DoseTrackingRepository
@@ -31,8 +33,6 @@ class AllergenDiscoveryViewModel(application: Application) : AndroidViewModel(ap
     private val profileRepository = ProfileRepository(application)
     private val symptomDiaryRepository = SymptomDiaryRepository(application)
     private val doseTrackingRepository = DoseTrackingRepository(application)
-    private val engine = AllergenDiscoveryEngine()
-    private val json = Json { ignoreUnknownKeys = true }
 
     private val _uiState = MutableStateFlow(AllergenDiscoveryUiState())
     val uiState: StateFlow<AllergenDiscoveryUiState> = _uiState
@@ -59,40 +59,7 @@ class AllergenDiscoveryViewModel(application: Application) : AndroidViewModel(ap
                 profile.id, startDate, endDate
             ).first()
 
-            val dosesByDate = doseHistory.groupBy { it.date }
-            val expectedDosesPerDay = profile.medicineAssignments.sumOf { it.reminderHours.size }
-
-            val dataPoints = entries.mapNotNull { entry ->
-                val pollenLevels = try {
-                    json.decodeFromString<Map<String, Double>>(entry.peakPollenJson)
-                } catch (_: Exception) {
-                    emptyMap()
-                }
-
-                if (entry.ratings.isEmpty()) return@mapNotNull null
-
-                val concentrations = PollenType.entries.associateWith { type ->
-                    pollenLevels[type.name] ?: 0.0
-                }
-
-                val compositeScore = entry.ratings.map { it.severity }.average()
-                val aqiConfounded = entry.peakAqi >= 60
-
-                val doses = dosesByDate[entry.date.toString()] ?: emptyList()
-                val medicationAdherence = if (expectedDosesPerDay > 0) {
-                    doses.size.toDouble() / expectedDosesPerDay
-                } else 0.0
-
-                DiscoveryDataPoint(
-                    date = entry.date,
-                    pollenConcentrations = concentrations,
-                    compositeSymptomScore = compositeScore,
-                    aqiConfounded = aqiConfounded,
-                    medicationAdherence = medicationAdherence
-                )
-            }
-
-            val analysis = engine.analyze(dataPoints)
+            val analysis = analyzeDiary(profile, entries, doseHistory)
 
             _uiState.value = AllergenDiscoveryUiState(
                 isLoading = false,
@@ -131,4 +98,46 @@ class AllergenDiscoveryViewModel(application: Application) : AndroidViewModel(ap
             currentProfile = updatedProfile
         }
     }
+}
+
+internal fun analyzeDiary(
+    profile: UserProfile,
+    entries: List<SymptomDiaryEntry>,
+    doseHistory: List<DoseHistoryEntity>
+): DiscoveryAnalysis {
+    val json = Json.Default
+    val dosesByDate = doseHistory.groupBy { it.date }
+    val expectedDosesPerDay = profile.medicineAssignments.sumOf { it.reminderHours.size }
+
+    val dataPoints = entries.mapNotNull { entry ->
+        val pollenLevels = try {
+            json.decodeFromString<Map<String, Double>>(entry.peakPollenJson)
+        } catch (_: Exception) {
+            emptyMap()
+        }
+
+        if (entry.ratings.isEmpty()) return@mapNotNull null
+
+        val concentrations = PollenType.entries.associateWith { type ->
+            pollenLevels[type.name] ?: 0.0
+        }
+
+        val compositeScore = entry.ratings.map { it.severity }.average()
+        val aqiConfounded = entry.peakAqi >= 60
+
+        val doses = dosesByDate[entry.date.toString()] ?: emptyList()
+        val medicationAdherence = if (expectedDosesPerDay > 0) {
+            doses.size.toDouble() / expectedDosesPerDay
+        } else 0.0
+
+        DiscoveryDataPoint(
+            date = entry.date,
+            pollenConcentrations = concentrations,
+            compositeSymptomScore = compositeScore,
+            aqiConfounded = aqiConfounded,
+            medicationAdherence = medicationAdherence
+        )
+    }
+
+    return AllergenDiscoveryEngine().analyze(dataPoints)
 }

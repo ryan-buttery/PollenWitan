@@ -77,14 +77,12 @@ class MissedDoseAlarmReceiver : BroadcastReceiver() {
         const val EXTRA_NOTIFICATION_ID = "extra_notification_id"
         const val EXTRA_REMINDER_DATE = "extra_reminder_date"
 
-        private const val MISSED_DOSE_NOTIF_BASE_ID = 7000
-
         /**
          * Generates a unique, deterministic request code for a given profile/assignment/slot
          * combination so that the alarm can be cancelled later by re-creating the same PendingIntent.
          */
         private fun requestCode(profileIndex: Int, assignmentIndex: Int, slotIndex: Int): Int =
-            MISSED_DOSE_NOTIF_BASE_ID + profileIndex * 100 + assignmentIndex * 10 + slotIndex
+            PollenCheckLogic.doseId(profileIndex, assignmentIndex, slotIndex, missed = true)
 
         fun notificationId(profileIndex: Int, assignmentIndex: Int, slotIndex: Int): Int =
             requestCode(profileIndex, assignmentIndex, slotIndex)

@@ -181,7 +181,8 @@ class AppDataImporter(private val context: Context) {
                         peakPollenJson = entry.peakPollenJson,
                         peakAqi = entry.peakAqi,
                         peakPm25 = entry.peakPm25,
-                        peakPm10 = entry.peakPm10
+                        peakPm10 = entry.peakPm10,
+                        notes = entry.notes
                     )
                 }
             )
@@ -205,6 +206,7 @@ class AppDataImporter(private val context: Context) {
         // Restore notification prefs
         val np = data.notificationPrefs
         notifRepo.setMorningBriefingEnabled(np.morningBriefingEnabled)
+        notifRepo.setLeadMinutes(np.leadMinutes)
         notifRepo.setMorningBriefingHour(np.morningBriefingHour)
         notifRepo.setThresholdAlertsEnabled(np.thresholdAlertsEnabled)
         notifRepo.setCompoundRiskAlertsEnabled(np.compoundRiskAlertsEnabled)

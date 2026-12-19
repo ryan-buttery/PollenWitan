@@ -96,7 +96,8 @@ class ExportImportRoundTripTest {
                 peakPollenJson = """{"Birch":45.5,"Grass":12.0}""",
                 peakAqi = 42,
                 peakPm25 = 8.3,
-                peakPm10 = 15.7
+                peakPm10 = 15.7,
+                notes = "After gardening\nŁzawienie oczu"
             )
         ),
         locationSettings = ExportLocation(
@@ -226,6 +227,15 @@ class ExportImportRoundTripTest {
         assertEquals(42, entry.peakAqi)
         assertEquals(8.3, entry.peakPm25, 0.001)
         assertEquals(15.7, entry.peakPm10, 0.001)
+        assertEquals("After gardening\nŁzawienie oczu", entry.notes)
+    }
+
+    @Test
+    fun `older symptom backups without notes still import`() {
+        val entry = fullExportData().symptomEntries.single().copy(notes = null)
+        val legacy = Json.encodeToString(entry)
+        assertTrue("notes" !in legacy)
+        assertNull(importJson.decodeFromString<ExportSymptomEntry>(legacy).notes)
     }
 
     @Test
