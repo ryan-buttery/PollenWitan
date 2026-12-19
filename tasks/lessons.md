@@ -173,3 +173,9 @@ Sensitive data (profiles, medicine assignments, location settings) remains in En
 | Passphrase not written to disk (.apply() race) | Switched to .commit(), passphrase stable | Ruled out |
 | Android Keystore re-keying on secondary user | Backup mechanism not triggered | Ruled out |
 | On-disk file corruption | `hmac check failed for pgno=1`, `sqlite_db_corrupt` system event | **Confirmed** |
+
+## 1.2.0 — Forecast data and calendar contrast
+
+- Check actual hourly values when testing Open-Meteo queries. A successful response can contain only nulls for unsupported fields. The daily forecast now requests best_match, cams_europe and cams_global together. Keep the per-hour global fallback when changing the mapping.
+- Test chart fills against both the page and the off-season track. Translucent greens made low intensity look darker than off-season in dark mode. Opaque fills and increasing bar heights make the order visible without relying on colour alone.
+- GitHub-hosted debug builds use a new signing key per run. Export test data before uninstalling a previous debug build. Production builds use the release certificate pinned in the signing workflow.

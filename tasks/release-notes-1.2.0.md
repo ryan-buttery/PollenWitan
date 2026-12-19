@@ -1,14 +1,20 @@
-# PollenWitan 1.2.0 · Device test build
+PollenWitan 1.2.0 brings weather and a seven-day recap to the Dashboard. You can also time briefings around local pollen peaks, add notes to your diary and compare symptom scores with your medication history.
 
-The debug app installs separately from the release app. Use a test profile or import a copy of a backup. Keep the original backup. Android may block an update over a debug app signed with a different key. Export any data you want to keep before uninstalling that older debug app.
+## Plan your day
 
-## Device checks
+- **Dashboard** — Pull down to refresh pollen readings, wind speed and direction, and the chance of rain. The refresh button is now at the top. (#14, #108)
+- **Pollen Calendar** — See typical activity across all twelve months for six pollen types. Bar height and colour show intensity in both themes. Tap a row to see possible food cross-reactions. (#13)
+- **Morning briefings** — Choose a lead time of 30–180 minutes in Settings. The default is 90 minutes before the forecast peak for each profile. Your chosen morning hour is the earliest briefing time and the fallback when there is no clear peak. Android may delay delivery. (#17)
 
-- **Calendar (#13)** — Open Pollen Calendar from the drawer. Check the current month marker against the phone date. Tap each of the six bars to see food cross-reactions. Try both themes.
-- **Dashboard (#14, #108)** — Switch between profiles with different locations. Pull down or tap refresh. Check wind, direction and rain chance. With the phone offline, existing readings should stay visible after a failed manual refresh. The Dashboard combines the weather and CAMS air-quality models in one cached Open-Meteo request. Missing values appear as a dash and an entirely missing weather row is hidden.
-- **Check-in (#86, #117)** — Switch to Polish and enlarge text. Confirm levels 1 and 5 show full, distinct labels. Save a multiline note, reopen the entry and check the diary. Verify a JSON backup restores the note.
-- **Medication (#87)** — Try 00:00 and 23:00. Reduce the daily frequency and verify that the earliest selected times are retained. Try selecting more hours than the number of daily doses.
-- **Week (#15)** — Compare a new profile with one that has a few entries. Tap the recap to open Trends. Symptom scores average each recorded day equally. Adherence uses the current reminder schedule on days with diary or dose records.
-- **Medication comparisons (#21)** — Select 30 or 90 days in Trends. For each medicine, at least five diary days with a recorded dose and five without are needed. Confirm or undo a dose and check the counts. Missing logs do not establish that medication was skipped.
-- **Discovery (#18)** — With sufficient history, a strong, high-confidence correlation opens the active profile’s discovery results. Dismiss one finding and restart. It should remain hidden for that profile.
-- **Briefings (#17)** — Allow notifications. Choose the earliest time and a lead of 30–180 minutes. Check profiles with different tracked allergens. The largest peak relative to a personal high threshold determines timing. Missing or flat forecasts use the earliest time. WorkManager may delay notifications under Android battery restrictions.
+## Track symptoms and medication
+
+- Add optional notes to daily check-ins. Notes appear in the diary and are included in JSON backups. Polish symptom labels now wrap on narrow screens. (#86, #117)
+- Set medication reminders for any hour from 00:00 to 23:00. The number of reminders is limited to the daily dose count. (#87)
+- Tap the seven-day recap to open Trends. Strong, high-confidence pollen correlations also appear on the Dashboard. Dismiss a finding to hide it for that profile. (#15, #18)
+- Compare average symptom scores for each medication once you have at least five diary days with a recorded dose and five without. A missing log can mean an unrecorded dose. These comparisons cannot establish whether a medication caused a change. (#21)
+
+## Installing the update
+
+Requires Android 8.0 or later. Download **PollenWitan-v1.2.0.apk** and install it over the previous release. Keep your existing app installed to retain its data. The debug test app stores data separately.
+
+[Verify the APK signature](https://github.com/ryan-buttery/PollenWitan#verifying-the-apk) · [Full changelog](https://github.com/ryan-buttery/PollenWitan/compare/v1.1.3...v1.2.0)
