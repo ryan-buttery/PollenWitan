@@ -9,3 +9,6 @@ app/release/
 .idea/
 *.hprof
 .DS_Store
+*.jks
+*.keystore
+*.p12
