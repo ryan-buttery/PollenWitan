@@ -54,6 +54,12 @@
     <string name="dashboard_no_tracked_allergens">Brak śledzonych alergenów</string>
     <string name="dashboard_air_quality">Jakość powietrza</string>
     <string name="dashboard_european_aqi">Europejski AQI</string>
+    <string name="dashboard_weather_context">Pogoda</string>
+    <string name="dashboard_weather_wind_label">Wiatr</string>
+    <string name="dashboard_weather_wind_value">%1$d km/h %2$s</string>
+    <string name="dashboard_weather_rain_label">Deszcz</string>
+    <string name="dashboard_weather_rain_value">%1$d%%</string>
+    <string name="dashboard_weather_content_description">Wiatr %1$d km/h, kierunek: %2$s, prawdopodobieństwo deszczu: %3$d%%</string>
     <string name="dashboard_medicines">Leki</string>
     <string name="dashboard_dose_format">%1$d %2$s</string>
 
@@ -200,6 +206,7 @@
     <string name="profile_dose">Dawka</string>
     <string name="profile_times_per_day">Razy/dzień</string>
     <string name="profile_reminder_hours">Godziny przypomnień</string>
+    <string name="profile_reminder_hours_hint">Wybrano %1$d z %2$d</string>
     <string name="profile_add_medicine">Dodaj lek</string>
 
     <!-- Profile list -->
@@ -325,6 +332,9 @@
     <string name="symptom_checkin_prompt_early">Wróć wieczorem, żeby zapisać dzisiejsze objawy.</string>
     <string name="symptom_checkin_button_evening">Zapisz wieczorny przegląd</string>
     <string name="symptom_checkin_button_update">Zaktualizuj przegląd</string>
+    <string name="symptom_checkin_notes_label">Notatki (opcjonalnie)</string>
+    <string name="symptom_checkin_notes_placeholder">Czy warto coś jeszcze zapisać? Np. po pracy w ogrodzie objawy się nasiliły.</string>
+    <string name="symptom_diary_notes_heading">Notatki</string>
     <string name="symptom_avg_severity">Śr. nasilenie: %1$.1f</string>
     <string name="nav_symptom_diary">Dziennik objawów</string>
     <string name="symptom_diary_title">Dziennik objawów</string>
