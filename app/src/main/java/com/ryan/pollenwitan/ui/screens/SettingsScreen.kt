@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.ryan.pollenwitan.ui.theme.localizedName
@@ -60,6 +61,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 fun SettingsScreen(viewModel: SettingsViewModel = viewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
 
     var permissionDeniedPermanently by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
@@ -115,9 +117,9 @@ fun SettingsScreen(viewModel: SettingsViewModel = viewModel()) {
             context.contentResolver.openOutputStream(it)?.let { stream ->
                 viewModel.exportSymptomCsv(profileId, stream) { result ->
                     result.onSuccess {
-                        statusMessage = context.getString(R.string.settings_csv_success)
+                        statusMessage = resources.getString(R.string.settings_csv_success)
                     }.onFailure { e ->
-                        statusMessage = context.getString(R.string.settings_csv_error, e.message ?: "Unknown")
+                        statusMessage = resources.getString(R.string.settings_csv_error, e.message ?: "Unknown")
                     }
                 }
             }
@@ -129,13 +131,13 @@ fun SettingsScreen(viewModel: SettingsViewModel = viewModel()) {
         context.contentResolver.openInputStream(uri)?.let { stream ->
             viewModel.importAllData(stream, password) { result ->
                 result.onSuccess { summary ->
-                    statusMessage = context.getString(R.string.settings_import_success, summary)
+                    statusMessage = resources.getString(R.string.settings_import_success, summary)
                 }.onFailure { e ->
                     if (password == null && e.message?.contains("encrypted") == true) {
                         // File is encrypted — prompt for password
                         showImportPasswordDialog = true
                     } else {
-                        statusMessage = context.getString(R.string.settings_import_error, e.message ?: "Unknown")
+                        statusMessage = resources.getString(R.string.settings_import_error, e.message ?: "Unknown")
                     }
                 }
             }
@@ -225,9 +227,9 @@ fun SettingsScreen(viewModel: SettingsViewModel = viewModel()) {
                             context.contentResolver.openOutputStream(uri)?.let { stream ->
                                 viewModel.exportAllData(stream, password) { result ->
                                     result.onSuccess {
-                                        statusMessage = context.getString(R.string.settings_export_success)
+                                        statusMessage = resources.getString(R.string.settings_export_success)
                                     }.onFailure { e ->
-                                        statusMessage = context.getString(R.string.settings_export_error, e.message ?: "Unknown")
+                                        statusMessage = resources.getString(R.string.settings_export_error, e.message ?: "Unknown")
                                     }
                                 }
                             }
@@ -246,9 +248,9 @@ fun SettingsScreen(viewModel: SettingsViewModel = viewModel()) {
                         context.contentResolver.openOutputStream(uri)?.let { stream ->
                             viewModel.exportAllData(stream) { result ->
                                 result.onSuccess {
-                                    statusMessage = context.getString(R.string.settings_export_success)
+                                    statusMessage = resources.getString(R.string.settings_export_success)
                                 }.onFailure { e ->
-                                    statusMessage = context.getString(R.string.settings_export_error, e.message ?: "Unknown")
+                                    statusMessage = resources.getString(R.string.settings_export_error, e.message ?: "Unknown")
                                 }
                             }
                         }
@@ -305,14 +307,14 @@ fun SettingsScreen(viewModel: SettingsViewModel = viewModel()) {
                                     result.onSuccess { summary ->
                                         showImportPasswordDialog = false
                                         pendingImportUri = null
-                                        statusMessage = context.getString(R.string.settings_import_success, summary)
+                                        statusMessage = resources.getString(R.string.settings_import_success, summary)
                                     }.onFailure { e ->
                                         if (e.message?.contains("password") == true || e.message?.contains("corrupted") == true) {
-                                            importPasswordError = context.getString(R.string.settings_import_wrong_password)
+                                            importPasswordError = resources.getString(R.string.settings_import_wrong_password)
                                         } else {
                                             showImportPasswordDialog = false
                                             pendingImportUri = null
-                                            statusMessage = context.getString(R.string.settings_import_error, e.message ?: "Unknown")
+                                            statusMessage = resources.getString(R.string.settings_import_error, e.message ?: "Unknown")
                                         }
                                     }
                                 }
