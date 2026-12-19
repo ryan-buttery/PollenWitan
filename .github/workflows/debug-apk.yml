@@ -1,0 +1,95 @@
+name: Build signed debug APK
+run-name: Debug APK · ${{ inputs.source }}
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Branch, tag or commit to build
+        required: true
+        default: rel/1.2.0
+        type: string
+      attach_to_draft:
+        description: Also attach to the matching v<version>-debug draft (must target the exact commit)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs:
+      revision: ${{ steps.checkout.outputs.commit }}
+    steps:
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source }}
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Test and build with the runner's Android debug key
+        run: |
+          set -euo pipefail
+          test ! -e keystore.properties
+          bash ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - name: Verify debug package and signature
+        env:
+          REVISION: ${{ steps.checkout.outputs.commit }}
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          src=app/build/outputs/apk/debug/app-debug.apk
+          "$tools/apksigner" verify --verbose --print-certs "$src"
+          "$tools/aapt" dump badging "$src" > "$RUNNER_TEMP/badging.txt"
+          grep -q "^package: name='com\.ryan\.pollenwitan\.debug' " "$RUNNER_TEMP/badging.txt"
+          grep -qx 'application-debuggable' "$RUNNER_TEMP/badging.txt"
+          version=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/badging.txt")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          mkdir out
+          apk="PollenWitan-$version-debug.apk"
+          cp "$src" "out/$apk"
+          cd out
+          sha256sum "$apk" | tee "$apk.sha256"
+          echo "Built $apk from $REVISION with a per-run debug key." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-debug-apk
+          path: |
+            out/*.apk
+            out/*.sha256
+          retention-days: 7
+          if-no-files-found: error
+
+  attach:
+    if: inputs.attach_to_draft && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-debug-apk
+      - name: Attach to existing debug draft without replacing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ needs.build.outputs.revision }}
+        run: |
+          set -euo pipefail
+          files=(PollenWitan-*-debug.apk)
+          [[ ${#files[@]} == 1 && "${files[0]}" =~ ^PollenWitan-([0-9]+\.[0-9]+\.[0-9]+)-debug\.apk$ ]]
+          tag="v${BASH_REMATCH[1]}-debug"
+          apk="${files[0]}"
+          [[ "$REVISION" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$(sha256sum "$apk")" == "$(cat "$apk.sha256")" ]]
+          release=$(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json isDraft,targetCommitish,url)
+          jq -e --arg sha "$REVISION" '.isDraft and .targetCommitish == $sha' <<< "$release"
+          gh release upload "$tag" -R "$GITHUB_REPOSITORY" "$apk" "$apk.sha256"
+          jq -r '"[Open draft release](" + .url + ")"' <<< "$release" >> "$GITHUB_STEP_SUMMARY"
