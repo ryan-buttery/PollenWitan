@@ -16,7 +16,11 @@ val keystoreProperties = Properties().apply {
 
 android {
 namespace = "com.ryan.pollenwitan"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.ryan.pollenwitan"
