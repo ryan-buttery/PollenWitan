@@ -257,6 +257,8 @@
     <string name="validation_invalid_longitude">Longitude must be between -180 and 180</string>
     <string name="validation_invalid_threshold">Threshold values must be positive and in ascending order</string>
     <string name="validation_invalid_dose">Dose must be 1–999 and frequency 1–24 per day</string>
+    <string name="validation_invalid_reminder_hour">Choose a reminder time between 00:00 and 23:00</string>
+    <string name="validation_too_many_reminders">Choose no more than one reminder per dose</string>
 
     <!-- Cross-reactivity -->
     <string name="nav_cross_reactivity">Cross-Reactivity</string>

@@ -248,6 +248,8 @@
     <string name="validation_invalid_longitude">Długość geograficzna musi być między -180 a 180</string>
     <string name="validation_invalid_threshold">Wartości progowe muszą być dodatnie i w kolejności rosnącej</string>
     <string name="validation_invalid_dose">Dawka musi wynosić 1–999, a częstotliwość 1–24 razy dziennie</string>
+    <string name="validation_invalid_reminder_hour">Wybierz godzinę przypomnienia od 00:00 do 23:00</string>
+    <string name="validation_too_many_reminders">Wybierz najwyżej jedno przypomnienie na dawkę</string>
 
     <!-- Cross-reactivity -->
     <string name="nav_cross_reactivity">Reakcje krzyżowe</string>

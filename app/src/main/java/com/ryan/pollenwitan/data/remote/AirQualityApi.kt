@@ -31,7 +31,7 @@ class AirQualityApi {
         longitude: Double,
         forecastDays: Int = 1
     ): AirQualityResponse {
-        return executeRequest(latitude, longitude, forecastDays).body()
+        return executeRequest(AIR_QUALITY_URL, AIR_QUALITY_HOURLY_PARAMS, latitude, longitude, forecastDays).body()
     }
 
     suspend fun getAirQualityRaw(

@@ -341,6 +341,10 @@ class ProfileEditViewModel(application: Application) : AndroidViewModel(applicat
                     app.getString(R.string.validation_invalid_threshold)
                 ProfileEditLogic.ValidationReason.InvalidDose ->
                     app.getString(R.string.validation_invalid_dose)
+                ProfileEditLogic.ValidationReason.InvalidReminderHour ->
+                    app.getString(R.string.validation_invalid_reminder_hour)
+                ProfileEditLogic.ValidationReason.TooManyReminderHours ->
+                    app.getString(R.string.validation_too_many_reminders)
             }
             _uiState.value = state.copy(validationError = errorMsg)
             return
