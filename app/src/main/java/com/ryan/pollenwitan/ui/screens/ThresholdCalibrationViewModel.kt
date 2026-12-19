@@ -39,8 +39,6 @@ class ThresholdCalibrationViewModel(application: Application) : AndroidViewModel
     private val profileRepository = ProfileRepository(application)
     private val symptomDiaryRepository = SymptomDiaryRepository(application)
     private val doseTrackingRepository = DoseTrackingRepository(application)
-    private val engine = ThresholdCalibrationEngine()
-    private val json = Json { ignoreUnknownKeys = true }
 
     private val _uiState = MutableStateFlow(CalibrationUiState())
     val uiState: StateFlow<CalibrationUiState> = _uiState
@@ -67,50 +65,7 @@ class ThresholdCalibrationViewModel(application: Application) : AndroidViewModel
                 profile.id, startDate, endDate
             ).first()
 
-            val dosesByDate = doseHistory.groupBy { it.date }
-            val expectedDosesPerDay = profile.medicineAssignments.sumOf { it.reminderHours.size }
-
-            val trackedAllergenNames = profile.trackedAllergens.keys.map { it.name }.toSet()
-
-            val results = profile.trackedAllergens.map { (pollenType, threshold) ->
-                val dataPoints = entries.mapNotNull { entry ->
-                    val pollenLevels = try {
-                        json.decodeFromString<Map<String, Double>>(entry.peakPollenJson)
-                    } catch (_: Exception) {
-                        emptyMap()
-                    }
-
-                    val concentration = pollenLevels[pollenType.name] ?: return@mapNotNull null
-                    if (concentration <= 0.0) return@mapNotNull null
-
-                    if (entry.ratings.isEmpty()) return@mapNotNull null
-
-                    val compositeScore = entry.ratings.map { it.severity }.average()
-
-                    val activeTrackedPollens = pollenLevels.count { (name, value) ->
-                        name in trackedAllergenNames && value > 0.0
-                    }
-                    val multiPollenWeight = if (activeTrackedPollens > 1) 0.5 else 1.0
-
-                    val aqiConfounded = entry.peakAqi >= 60
-
-                    val doses = dosesByDate[entry.date.toString()] ?: emptyList()
-                    val medicationAdherence = if (expectedDosesPerDay > 0) {
-                        doses.size.toDouble() / expectedDosesPerDay
-                    } else 0.0
-
-                    CalibrationDataPoint(
-                        date = entry.date,
-                        pollenConcentration = concentration,
-                        compositeSymptomScore = compositeScore,
-                        aqiConfounded = aqiConfounded,
-                        multiPollenWeight = multiPollenWeight,
-                        medicationAdherence = medicationAdherence
-                    )
-                }
-
-                engine.calibrate(pollenType, threshold, dataPoints)
-            }
+            val results = calibrateDiary(profile, entries, doseHistory)
 
             _uiState.value = CalibrationUiState(
                 isLoading = false,
@@ -150,5 +105,58 @@ class ThresholdCalibrationViewModel(application: Application) : AndroidViewModel
         _uiState.value = _uiState.value.copy(
             dismissedSuggestions = _uiState.value.dismissedSuggestions + (pollenType to level)
         )
+    }
+}
+
+internal fun calibrateDiary(
+    profile: UserProfile,
+    entries: List<com.ryan.pollenwitan.domain.model.SymptomDiaryEntry>,
+    doseHistory: List<com.ryan.pollenwitan.data.local.DoseHistoryEntity>
+): List<CalibrationResult> {
+    val engine = ThresholdCalibrationEngine()
+    val json = Json { ignoreUnknownKeys = true }
+    val dosesByDate = doseHistory.groupBy { it.date }
+    val expectedDosesPerDay = profile.medicineAssignments.sumOf { it.reminderHours.size }
+
+    val trackedAllergenNames = profile.trackedAllergens.keys.map { it.name }.toSet()
+
+    return profile.trackedAllergens.map { (pollenType, threshold) ->
+        val dataPoints = entries.mapNotNull { entry ->
+            val pollenLevels = try {
+                json.decodeFromString<Map<String, Double>>(entry.peakPollenJson)
+            } catch (_: Exception) {
+                emptyMap()
+            }
+
+            val concentration = pollenLevels[pollenType.name] ?: return@mapNotNull null
+            if (concentration <= 0.0) return@mapNotNull null
+
+            if (entry.ratings.isEmpty()) return@mapNotNull null
+
+            val compositeScore = entry.ratings.map { it.severity }.average()
+
+            val activeTrackedPollens = pollenLevels.count { (name, value) ->
+                name in trackedAllergenNames && value > 0.0
+            }
+            val multiPollenWeight = if (activeTrackedPollens > 1) 0.5 else 1.0
+
+            val aqiConfounded = entry.peakAqi >= 60
+
+            val doses = dosesByDate[entry.date.toString()] ?: emptyList()
+            val medicationAdherence = if (expectedDosesPerDay > 0) {
+                doses.size.toDouble() / expectedDosesPerDay
+            } else 0.0
+
+            CalibrationDataPoint(
+                date = entry.date,
+                pollenConcentration = concentration,
+                compositeSymptomScore = compositeScore,
+                aqiConfounded = aqiConfounded,
+                multiPollenWeight = multiPollenWeight,
+                medicationAdherence = medicationAdherence
+            )
+        }
+
+        engine.calibrate(pollenType, threshold, dataPoints)
     }
 }

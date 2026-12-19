@@ -27,7 +27,14 @@ import java.time.LocalDate
 enum class TrendRange(val days: Long, @StringRes val labelRes: Int) {
     WEEK(7, R.string.trends_range_week),
     MONTH(30, R.string.trends_range_month),
-    QUARTER(90, R.string.trends_range_quarter)
+    QUARTER(90, R.string.trends_range_quarter),
+    LAST_YEAR(0, R.string.previous_year);
+
+    fun dates(today: LocalDate): Pair<LocalDate, LocalDate> {
+        if (this != LAST_YEAR) return today.minusDays(days - 1) to today
+        val january = today.withDayOfYear(1)
+        return january.minusYears(1) to january.minusDays(1)
+    }
 }
 
 data class DaySnapshot(
@@ -91,8 +98,7 @@ class SymptomTrendsViewModel(application: Application) : AndroidViewModel(applic
                 )
             )
         } else {
-            val endDate = LocalDate.now()
-            val startDate = endDate.minusDays(params.range.days - 1)
+            val (startDate, endDate) = params.range.dates(LocalDate.now())
             val expectedDosesPerDay = SymptomTrendsLogic.expectedDosesPerDay(
                 profile.medicineAssignments
             )
@@ -113,7 +119,7 @@ class SymptomTrendsViewModel(application: Application) : AndroidViewModel(applic
                 }
                 val snapshots = SymptomTrendsLogic.buildSnapshots(
                     entries, doseHistory, expectedDosesPerDay,
-                    startDate, params.range.days, json
+                    startDate, endDate.toEpochDay() - startDate.toEpochDay() + 1, json
                 )
 
                 val symptomNames = snapshots.flatMap { it.symptomRatings.keys }.distinct()

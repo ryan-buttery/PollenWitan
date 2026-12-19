@@ -26,12 +26,12 @@ class PollenWidgetReceiver : GlanceAppWidgetReceiver() {
         private const val WORK_NAME = "pollen_widget_refresh"
 
         fun scheduleRefresh(context: Context) {
-            val request = PeriodicWorkRequestBuilder<WidgetRefreshWorker>(6, TimeUnit.HOURS)
+            val request = PeriodicWorkRequestBuilder<WidgetRefreshWorker>(1, TimeUnit.HOURS)
                 .build()
 
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
+                ExistingPeriodicWorkPolicy.UPDATE,
                 request
             )
         }

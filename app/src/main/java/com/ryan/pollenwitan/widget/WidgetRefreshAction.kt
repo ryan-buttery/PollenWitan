@@ -36,6 +36,7 @@ class WidgetRefreshAction : ActionCallback {
             }
         }
 
+        WidgetDataProvider.refresh(context, force = true)
         PollenWidget().update(context, glanceId)
     }
 }

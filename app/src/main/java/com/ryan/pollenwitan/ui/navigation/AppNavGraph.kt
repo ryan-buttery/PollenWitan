@@ -134,7 +134,8 @@ private val navItems = navSections.flatMap { it.items }
 fun AppNavGraph(
     isDarkTheme: Boolean = true,
     onToggleTheme: (Boolean) -> Unit = {},
-    initialRoute: String? = null
+    initialRoute: String? = null,
+    onRouteConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val profileRepository = remember { ProfileRepository(context.applicationContext) }
@@ -149,12 +150,13 @@ fun AppNavGraph(
 
     // Navigate to target route when launched from a notification
     LaunchedEffect(initialRoute) {
-        if (initialRoute != null) {
+        if (initialRoute != null && legalAccepted == true && !profiles.isNullOrEmpty()) {
             navController.navigate(initialRoute) {
                 popUpTo(Screen.Dashboard.route) { saveState = true }
                 launchSingleTop = true
             }
         }
+        if (initialRoute != null) onRouteConsumed()
     }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination

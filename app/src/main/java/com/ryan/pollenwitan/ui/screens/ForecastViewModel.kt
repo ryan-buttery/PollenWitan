@@ -3,19 +3,13 @@ package com.ryan.pollenwitan.ui.screens
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.ryan.pollenwitan.data.repository.AirQualityRepository
-import com.ryan.pollenwitan.data.repository.LocationRepository
-import com.ryan.pollenwitan.data.repository.ProfileRepository
-import com.ryan.pollenwitan.domain.model.ForecastDay
-import com.ryan.pollenwitan.domain.model.ForecastResult
-import com.ryan.pollenwitan.domain.model.UserProfile
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
+import com.ryan.pollenwitan.data.repository.*
+import com.ryan.pollenwitan.domain.SymptomPrediction
+import com.ryan.pollenwitan.domain.predictSymptoms
+import com.ryan.pollenwitan.domain.model.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import java.time.LocalDate
 
 sealed interface ForecastState {
     data object Loading : ForecastState
@@ -28,6 +22,8 @@ data class ForecastUiState(
     val profiles: List<UserProfile> = emptyList(),
     val selectedProfileId: String = "",
     val expandedDayIndex: Int? = null,
+    val prediction: SymptomPrediction? = null,
+    val places: List<AppLocation> = emptyList(),
     val locationDisplayName: String = ""
 ) {
     val selectedProfile: UserProfile?
@@ -40,67 +36,62 @@ class ForecastViewModel(application: Application) : AndroidViewModel(application
     private val profileRepository = ProfileRepository(application)
     private val locationRepository = LocationRepository(application)
 
-    private val _forecastState = MutableStateFlow<ForecastState>(ForecastState.Loading)
-    private val _expandedDayIndex = MutableStateFlow<Int?>(null)
+    private val diary = SymptomDiaryRepository(application)
+    private val reload = MutableStateFlow(0)
+    private val expanded = MutableStateFlow<Int?>(null)
 
-    val uiState: StateFlow<ForecastUiState> = combine(
-        _forecastState,
+    private val selection = combine(
         profileRepository.getProfiles(),
         profileRepository.getSelectedProfileId(),
-        _expandedDayIndex,
         locationRepository.getLocation()
-    ) { forecast, profiles, selectedId, expandedIndex, globalLocation ->
-        val selectedProfile = profiles.find { it.id == selectedId }
-        val effectiveLocation = ProfileRepository.resolveLocation(selectedProfile, globalLocation)
+    ) { profiles, selectedId, global ->
+        val profile = profiles.find { it.id == selectedId } ?: profiles.firstOrNull()
+        val effective = ProfileRepository.resolveLocation(profile, global)
         ForecastUiState(
-            forecastState = forecast,
             profiles = profiles,
-            selectedProfileId = selectedId,
-            expandedDayIndex = expandedIndex,
-            locationDisplayName = effectiveLocation.displayName
+            selectedProfileId = profile?.id.orEmpty(),
+            places = (listOf(effective, global) + profiles.map {
+                ProfileRepository.resolveLocation(it, global)
+            }).distinctBy { it.latitude to it.longitude },
+            locationDisplayName = effective.displayName
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ForecastUiState())
+    }.distinctUntilChanged()
 
-    init {
-        refresh()
-        viewModelScope.launch {
-            var previousLat: Double? = null
-            var previousLon: Double? = null
-            combine(
-                locationRepository.getLocation(),
-                profileRepository.getProfiles(),
-                profileRepository.getSelectedProfileId()
-            ) { globalLocation, profiles, selectedId ->
-                val selectedProfile = profiles.find { it.id == selectedId }
-                ProfileRepository.resolveLocation(selectedProfile, globalLocation)
-            }.collect { location ->
-                if (previousLat != null &&
-                    (previousLat != location.latitude || previousLon != location.longitude)
-                ) {
-                    refresh()
+    // Keep a forecast and its prediction tied to the same selection, even during rapid switches.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val uiState = combine(selection, reload) { state, _ -> state }.flatMapLatest { state ->
+        flow {
+            emit(state)
+            val location = state.places.first()
+            val forecast = airQualityRepository.getForecastWithTimestamp(location.latitude, location.longitude)
+                .getOrElse {
+                    currentCoroutineContext().ensureActive()
+                    emit(state.copy(forecastState = ForecastState.Error(it.message.orEmpty())))
+                    return@flow
                 }
-                previousLat = location.latitude
-                previousLon = location.longitude
+            val ready = state.copy(forecastState = ForecastState.Success(forecast.days, forecast.fetchedAtMillis))
+            emit(ready)
+            val profile = state.selectedProfile ?: return@flow
+            val tomorrow = forecast.days.find { it.date == LocalDate.now().plusDays(1) } ?: return@flow
+            diary.getHistory(profile.id, LocalDate.of(1970, 1, 1), tomorrow.date.minusDays(1)).collect {
+                emit(ready.copy(prediction = predictSymptoms(profile, tomorrow, it)))
             }
         }
+    }.flowOn(Dispatchers.Default).combine(expanded) { state, index ->
+        state.copy(expandedDayIndex = index)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ForecastUiState())
+
+    suspend fun compare(a: AppLocation, b: AppLocation) = coroutineScope {
+        fun load(place: AppLocation) = async(Dispatchers.IO) {
+            airQualityRepository.getForecast(place.latitude, place.longitude).getOrNull()
+        }
+        val left = load(a)
+        val right = load(b)
+        left.await() to right.await()
     }
 
     fun refresh() {
-        viewModelScope.launch {
-            _forecastState.value = ForecastState.Loading
-            val globalLocation = locationRepository.getLocation().first()
-            val profiles = profileRepository.getProfiles().first()
-            val selectedId = profileRepository.getSelectedProfileId().first()
-            val selectedProfile = profiles.find { it.id == selectedId }
-            val location = ProfileRepository.resolveLocation(selectedProfile, globalLocation)
-            airQualityRepository.getForecastWithTimestamp(
-                location.latitude,
-                location.longitude
-            ).fold(
-                onSuccess = { _forecastState.value = ForecastState.Success(it.days, it.fetchedAtMillis) },
-                onFailure = { _forecastState.value = ForecastState.Error(it.message ?: "Unknown error") }
-            )
-        }
+        reload.update { it + 1 }
     }
 
     fun selectProfile(profileId: String) {
@@ -110,6 +101,6 @@ class ForecastViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun toggleDay(index: Int) {
-        _expandedDayIndex.value = if (_expandedDayIndex.value == index) null else index
+        expanded.value = if (expanded.value == index) null else index
     }
 }

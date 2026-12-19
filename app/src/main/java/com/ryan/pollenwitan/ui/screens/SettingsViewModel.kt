@@ -1,6 +1,10 @@
 package com.ryan.pollenwitan.ui.screens
 
 import android.app.Application
+import androidx.glance.appwidget.updateAll
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import com.ryan.pollenwitan.widget.PollenWidget
+import com.ryan.pollenwitan.widget.WidgetDataProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ryan.pollenwitan.data.export.AppDataExporter
@@ -165,7 +169,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun setWidgetProfile(profileId: String) {
-        viewModelScope.launch { profileRepository.setWidgetProfileId(profileId) }
+        viewModelScope.launch {
+            profileRepository.setWidgetProfileId(profileId)
+            val context = getApplication<Application>()
+            if (GlanceAppWidgetManager(context).getGlanceIds(PollenWidget::class.java).isNotEmpty()) {
+                WidgetDataProvider.refresh(context)
+                PollenWidget().updateAll(context)
+            }
+        }
     }
 
     fun addMedicine(name: String, type: MedicineType) {

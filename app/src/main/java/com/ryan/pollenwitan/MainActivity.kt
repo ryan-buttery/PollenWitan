@@ -43,6 +43,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applySystemBars(dark = true)
+        lifecycleScope.launch { observeShortcuts() }
 
         navigateTo = validatedRoute(intent)
 
@@ -66,7 +67,8 @@ class MainActivity : AppCompatActivity() {
                         onToggleTheme = { newValue ->
                             lifecycleScope.launch { themePrefsRepository.setDarkTheme(newValue) }
                         },
-                        initialRoute = navigateTo
+                        initialRoute = navigateTo,
+                        onRouteConsumed = { navigateTo = null; intent.removeExtra(NotificationHelper.EXTRA_NAVIGATE_TO) }
                     )
 
                     // One-shot warning when the encrypted DB had to be deleted
@@ -109,6 +111,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         navigateTo = validatedRoute(intent)
     }
 

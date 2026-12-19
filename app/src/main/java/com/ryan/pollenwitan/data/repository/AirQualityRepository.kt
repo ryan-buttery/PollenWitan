@@ -33,7 +33,8 @@ class AirQualityRepository(context: Context) {
         latitude: Double,
         longitude: Double,
         forceRefresh: Boolean = false,
-        includeWeather: Boolean = false
+        includeWeather: Boolean = false,
+        cacheOnly: Boolean = false
     ): Result<CurrentConditions> = runCatching {
         val now = LocalDateTime.now().truncatedTo(ChronoUnit.HOURS)
 
@@ -42,10 +43,10 @@ class AirQualityRepository(context: Context) {
         }
 
         var (response, fetchedAt) = fetchOrCache(latitude, longitude, forecastDays = 1,
-            forceRefresh = forceRefresh)
+            forceRefresh = forceRefresh, cacheOnly = cacheOnly)
         var index = findIndex(response.hourly)
 
-        if (index == -1 && !forceRefresh) {
+        if (index == -1 && !forceRefresh && !cacheOnly) {
             // Cached data doesn't cover the current hour (e.g. day boundary crossed); force a live fetch
             val fresh = fetchOrCache(latitude, longitude, forecastDays = 1, forceRefresh = true)
             response = fresh.first
@@ -69,6 +70,7 @@ class AirQualityRepository(context: Context) {
             aqiSeverity = SeverityClassifier.aqiSeverity(aqiValue),
             timestamp = now,
             fetchedAtMillis = fetchedAt,
+            aqiAvailable = hourly.europeanAqi?.getOrNull(index) != null,
             weather = weather
         )
     }
@@ -76,9 +78,10 @@ class AirQualityRepository(context: Context) {
     suspend fun getForecast(
         latitude: Double,
         longitude: Double,
-        days: Int = 4
+        days: Int = 4,
+        cacheOnly: Boolean = false
     ): Result<List<ForecastDay>> = runCatching {
-        val (response, _) = fetchOrCache(latitude, longitude, forecastDays = days)
+        val (response, _) = fetchOrCache(latitude, longitude, forecastDays = days, cacheOnly = cacheOnly)
         buildForecastDays(response.hourly)
     }
 
@@ -113,7 +116,8 @@ class AirQualityRepository(context: Context) {
         latitude: Double,
         longitude: Double,
         forecastDays: Int,
-        forceRefresh: Boolean = false
+        forceRefresh: Boolean = false,
+        cacheOnly: Boolean = false
     ): Pair<AirQualityResponse, Long> {
         val roundedLat = roundCoord(latitude)
         val roundedLon = roundCoord(longitude)
@@ -125,6 +129,9 @@ class AirQualityRepository(context: Context) {
             val cached = dao.getLatest(
                 roundedLat, roundedLon, forecastDays, endpoint
             )
+            if (cacheOnly && cached != null) {
+                return json.decodeFromString<AirQualityResponse>(cached.responseJson) to cached.fetchedAtMillis
+            }
             if (cached != null && (now - cached.fetchedAtMillis) < CACHE_MAX_AGE_MS) {
                 val response = json.decodeFromString<AirQualityResponse>(cached.responseJson)
                 // Yesterday's cached response can include today but omit tomorrow.
@@ -135,6 +142,7 @@ class AirQualityRepository(context: Context) {
             }
         }
 
+        check(!cacheOnly)
         val rawJson = if (forecastDays == 1) api.getDailyConditionsRaw(latitude, longitude)
             else api.getAirQualityRaw(latitude, longitude, forecastDays)
         val response = json.decodeFromString<AirQualityResponse>(rawJson)
@@ -191,33 +199,28 @@ class AirQualityRepository(context: Context) {
         }
 
         internal fun parseReadingsAtIndex(hourly: HourlyData, index: Int): List<PollenReading> {
-            val birchValue = hourly.birchPollen?.getOrNull(index) ?: 0.0
-            val alderValue = hourly.alderPollen?.getOrNull(index) ?: 0.0
-            val grassValue = hourly.grassPollen?.getOrNull(index) ?: 0.0
-            val mugwortValue = hourly.mugwortPollen?.getOrNull(index) ?: 0.0
-            val ragweedValue = hourly.ragweedPollen?.getOrNull(index) ?: 0.0
-            val oliveValue = hourly.olivePollen?.getOrNull(index) ?: 0.0
-            return listOf(
-                PollenReading(PollenType.Birch, birchValue, SeverityClassifier.pollenSeverity(PollenType.Birch, birchValue)),
-                PollenReading(PollenType.Alder, alderValue, SeverityClassifier.pollenSeverity(PollenType.Alder, alderValue)),
-                PollenReading(PollenType.Grass, grassValue, SeverityClassifier.pollenSeverity(PollenType.Grass, grassValue)),
-                PollenReading(PollenType.Mugwort, mugwortValue, SeverityClassifier.pollenSeverity(PollenType.Mugwort, mugwortValue)),
-                PollenReading(PollenType.Ragweed, ragweedValue, SeverityClassifier.pollenSeverity(PollenType.Ragweed, ragweedValue)),
-                PollenReading(PollenType.Olive, oliveValue, SeverityClassifier.pollenSeverity(PollenType.Olive, oliveValue))
-            )
+            return PollenType.entries.map { type ->
+                val series = when (type) {
+                    PollenType.Birch -> hourly.birchPollen
+                    PollenType.Grass -> hourly.grassPollen
+                    PollenType.Mugwort -> hourly.mugwortPollen
+                    PollenType.Alder -> hourly.alderPollen
+                    PollenType.Olive -> hourly.olivePollen
+                    PollenType.Ragweed -> hourly.ragweedPollen
+                }
+                val sample = series?.getOrNull(index)
+                val value = sample ?: 0.0
+                PollenReading(type, value, SeverityClassifier.pollenSeverity(type, value), sample != null)
+            }
         }
 
-        internal fun peakPollenReadings(readings: List<HourlyReading>): List<PollenReading> {
-            if (readings.isEmpty()) {
-                return PollenType.entries.map { PollenReading(it, 0.0, SeverityClassifier.pollenSeverity(it, 0.0)) }
+        internal fun peakPollenReadings(readings: List<HourlyReading>): List<PollenReading> =
+            PollenType.entries.map { type ->
+                readings.mapNotNull { hour ->
+                    hour.pollenReadings.firstOrNull { it.type == type && it.available }
+                }.maxByOrNull { it.value } ?: PollenReading(type, 0.0,
+                    SeverityClassifier.pollenSeverity(type, 0.0), available = false)
             }
-            return PollenType.entries.map { type ->
-                val peakValue = readings.maxOf { hourly ->
-                    hourly.pollenReadings.find { it.type == type }?.value ?: 0.0
-                }
-                PollenReading(type, peakValue, SeverityClassifier.pollenSeverity(type, peakValue))
-            }
-        }
 
         internal fun buildForecastDays(hourly: HourlyData): List<ForecastDay> {
             val hourlyReadings = hourly.time.indices.map { i ->
@@ -228,6 +231,7 @@ class AirQualityRepository(context: Context) {
                     hour = time,
                     pollenReadings = readings,
                     europeanAqi = aqi,
+                    aqiAvailable = hourly.europeanAqi?.getOrNull(i) != null,
                     pm25 = hourly.pm25?.getOrNull(i) ?: 0.0,
                     pm10 = hourly.pm10?.getOrNull(i) ?: 0.0,
                     aqiSeverity = SeverityClassifier.aqiSeverity(aqi)

@@ -117,7 +117,7 @@ class SymptomCheckInViewModel(application: Application) : AndroidViewModel(appli
                 daysBetween == 0L -> {
                     val forecastResult = airQualityRepository.getForecast(location.latitude, location.longitude, days = 1)
                     forecastResult.getOrNull()?.firstOrNull()?.let { today ->
-                        val pollenMap = today.peakPollenReadings.associate { it.type.name to it.value }
+                        val pollenMap = today.peakPollenReadings.filter { it.available }.associate { it.type.name to it.value }
                         peakPollenJson = Json.encodeToString(pollenMap)
                         peakAqi = today.peakAqi
                     }
@@ -131,7 +131,7 @@ class SymptomCheckInViewModel(application: Application) : AndroidViewModel(appli
                     airQualityRepository.getHistoricalDayPeaks(
                         location.latitude, location.longitude, targetDate
                     ).getOrNull()?.let { day ->
-                        val pollenMap = day.peakPollenReadings.associate { it.type.name to it.value }
+                        val pollenMap = day.peakPollenReadings.filter { it.available }.associate { it.type.name to it.value }
                         peakPollenJson = Json.encodeToString(pollenMap)
                         peakAqi = day.peakAqi
                         peakPm25 = day.hourlyReadings.maxOfOrNull { it.pm25 } ?: 0.0
