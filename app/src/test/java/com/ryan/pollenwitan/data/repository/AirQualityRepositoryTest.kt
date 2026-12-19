@@ -1,7 +1,9 @@
 package com.ryan.pollenwitan.data.repository
 
 import com.ryan.pollenwitan.data.remote.dto.HourlyData
-import com.ryan.pollenwitan.data.remote.dto.WeatherHourlyData
+import com.ryan.pollenwitan.data.remote.AirQualityApi
+import com.ryan.pollenwitan.data.remote.dto.AirQualityResponse
+import kotlinx.serialization.json.Json
 import com.ryan.pollenwitan.data.repository.AirQualityRepository.Companion.buildForecastDays
 import com.ryan.pollenwitan.data.repository.AirQualityRepository.Companion.parseReadingsAtIndex
 import com.ryan.pollenwitan.data.repository.AirQualityRepository.Companion.peakPollenReadings
@@ -447,12 +449,42 @@ class AirQualityRepositoryTest {
         assertEquals(LocalDateTime.of(2026, 3, 28, 14, 0), days[0].hourlyReadings[1].hour)
     }
 
+    @Test
+    fun `daily response uses weather and regional pollen with per-hour global fallback`() {
+        val raw = """{"latitude":52.0,"longitude":16.0,"hourly":{
+            "time":["2026-04-09T14:00","2026-04-09T15:00"],
+            "wind_speed_10m_best_match":[12.5,10.0],"wind_direction_10m_best_match":[90,180],
+            "precipitation_probability_best_match":[0,80],"birch_pollen_cams_europe":[7.0,12.0],
+            "birch_pollen_best_match":[null,null],"european_aqi_cams_europe":[40,null],
+            "european_aqi_cams_global":[50,60],"pm2_5_cams_global":[2.0,3.0]
+        }}"""
+        val daily = Json.decodeFromString<AirQualityResponse>(AirQualityApi.normalizeDailyConditions(raw))
+        assertEquals(listOf(40, 60), daily.hourly.europeanAqi)
+        assertEquals(listOf(2.0, 3.0), daily.hourly.pm25)
+        assertEquals(listOf(7.0, 12.0), daily.hourly.birchPollen)
+        val weather = weatherConditionsAt(daily.hourly, LocalDateTime.parse("2026-04-09T15:00"))!!
+        assertEquals(80, weather.precipitationProbabilityPercent)
+        assertEquals(180, weather.windDirectionDegrees)
+        assertEquals(10.0, weather.windSpeedKmh!!, 0.001)
+    }
+
+    @Test
+    fun `daily response outside Europe retains air quality without inventing pollen or weather`() {
+        val raw = """{"latitude":40,"longitude":-74,"hourly":{
+            "time":["2026-04-09T14:00"],"european_aqi_cams_global":[34]
+        }}"""
+        val daily = Json.decodeFromString<AirQualityResponse>(AirQualityApi.normalizeDailyConditions(raw))
+        assertEquals(listOf(34), daily.hourly.europeanAqi)
+        assertNull(daily.hourly.birchPollen!!.single())
+        assertNull(weatherConditionsAt(daily.hourly, LocalDateTime.parse("2026-04-09T14:00")))
+    }
+
     // ── weatherConditionsAt ─────────────────────────────────────────────
 
     @Test
     fun `weatherConditionsAt picks the matching hour`() {
         val target = LocalDateTime.of(2026, 4, 9, 14, 0)
-        val hourly = WeatherHourlyData(
+        val hourly = HourlyData(
             time = listOf(
                 "2026-04-09T13:00",
                 "2026-04-09T14:00",
@@ -474,7 +506,7 @@ class AirQualityRepositoryTest {
     @Test
     fun `weatherConditionsAt returns null when target hour absent`() {
         val target = LocalDateTime.of(2026, 4, 9, 14, 0)
-        val hourly = WeatherHourlyData(
+        val hourly = HourlyData(
             time = listOf("2026-04-09T13:00", "2026-04-09T15:00"),
             windSpeed10m = listOf(5.0, 20.0),
             windDirection10m = listOf(45.0, 270.0),
@@ -487,7 +519,7 @@ class AirQualityRepositoryTest {
     @Test
     fun `weatherConditionsAt returns null when all fields null at index`() {
         val target = LocalDateTime.of(2026, 4, 9, 14, 0)
-        val hourly = WeatherHourlyData(
+        val hourly = HourlyData(
             time = listOf("2026-04-09T14:00"),
             windSpeed10m = listOf(null),
             windDirection10m = listOf(null),
@@ -500,7 +532,7 @@ class AirQualityRepositoryTest {
     @Test
     fun `weatherConditionsAt keeps missing wind distinct from calm northerly wind`() {
         val target = LocalDateTime.of(2026, 4, 9, 14, 0)
-        val hourly = WeatherHourlyData(
+        val hourly = HourlyData(
             time = listOf("2026-04-09T14:00"),
             windSpeed10m = listOf(null),
             windDirection10m = listOf(null),
@@ -518,7 +550,7 @@ class AirQualityRepositoryTest {
     @Test
     fun `weatherConditionsAt normalises wind direction modulo 360`() {
         val target = LocalDateTime.of(2026, 4, 9, 14, 0)
-        val hourly = WeatherHourlyData(
+        val hourly = HourlyData(
             time = listOf("2026-04-09T14:00"),
             windSpeed10m = listOf(10.0),
             windDirection10m = listOf(450.0),

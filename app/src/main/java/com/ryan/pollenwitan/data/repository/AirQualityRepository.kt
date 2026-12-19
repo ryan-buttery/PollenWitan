@@ -1,14 +1,11 @@
 package com.ryan.pollenwitan.data.repository
 
 import android.content.Context
-import android.util.Log
 import com.ryan.pollenwitan.data.local.AppDatabase
 import com.ryan.pollenwitan.data.local.CachedForecastEntity
 import com.ryan.pollenwitan.data.remote.AirQualityApi
 import com.ryan.pollenwitan.data.remote.dto.AirQualityResponse
 import com.ryan.pollenwitan.data.remote.dto.HourlyData
-import com.ryan.pollenwitan.data.remote.dto.WeatherForecastResponse
-import com.ryan.pollenwitan.data.remote.dto.WeatherHourlyData
 import com.ryan.pollenwitan.domain.model.CurrentConditions
 import com.ryan.pollenwitan.domain.model.DayPeriod
 import com.ryan.pollenwitan.domain.model.ForecastDay
@@ -19,8 +16,6 @@ import com.ryan.pollenwitan.domain.model.PollenReading
 import com.ryan.pollenwitan.domain.model.PollenType
 import com.ryan.pollenwitan.domain.model.SeverityClassifier
 import com.ryan.pollenwitan.domain.model.WeatherConditions
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -40,56 +35,42 @@ class AirQualityRepository(context: Context) {
         forceRefresh: Boolean = false,
         includeWeather: Boolean = false
     ): Result<CurrentConditions> = runCatching {
-        coroutineScope {
-            val now = LocalDateTime.now().truncatedTo(ChronoUnit.HOURS)
+        val now = LocalDateTime.now().truncatedTo(ChronoUnit.HOURS)
 
-            fun findIndex(hourly: HourlyData) = hourly.time.indexOfFirst { timeStr ->
-                LocalDateTime.parse(timeStr, DateTimeFormatter.ISO_LOCAL_DATE_TIME) == now
-            }
-
-            // Run the air-quality fetch (required) and the weather fetch (best-effort)
-            // in parallel. Weather failures degrade gracefully to a null context row.
-            val airQualityDeferred = async {
-                fetchOrCache(latitude, longitude, forecastDays = 1, forceRefresh = forceRefresh)
-            }
-            val weatherDeferred = if (!includeWeather) null else async {
-                runCatching { fetchWeatherOrCache(latitude, longitude, forecastDays = 1, forceRefresh = forceRefresh) }
-                    .onFailure { Log.w(TAG, "Weather fetch failed; falling back to null", it) }
-                    .getOrNull()
-            }
-
-            var (response, fetchedAt) = airQualityDeferred.await()
-            var index = findIndex(response.hourly)
-
-            if (index == -1 && !forceRefresh) {
-                // Cached data doesn't cover the current hour (e.g. day boundary crossed); force a live fetch
-                val fresh = fetchOrCache(latitude, longitude, forecastDays = 1, forceRefresh = true)
-                response = fresh.first
-                fetchedAt = fresh.second
-                index = findIndex(response.hourly)
-            }
-
-            if (index == -1) error("Current hour not found in API response")
-
-            val hourly = response.hourly
-            val readings = parseReadingsAtIndex(hourly, index)
-            val aqiValue = hourly.europeanAqi?.getOrNull(index) ?: 0
-
-            val weather = weatherDeferred?.await()?.let { weatherResponse ->
-                weatherConditionsAt(weatherResponse.hourly, now)
-            }
-
-            CurrentConditions(
-                pollenReadings = readings,
-                europeanAqi = aqiValue,
-                pm25 = hourly.pm25?.getOrNull(index) ?: 0.0,
-                pm10 = hourly.pm10?.getOrNull(index) ?: 0.0,
-                aqiSeverity = SeverityClassifier.aqiSeverity(aqiValue),
-                timestamp = now,
-                fetchedAtMillis = fetchedAt,
-                weather = weather
-            )
+        fun findIndex(hourly: HourlyData) = hourly.time.indexOfFirst { timeStr ->
+            LocalDateTime.parse(timeStr, DateTimeFormatter.ISO_LOCAL_DATE_TIME) == now
         }
+
+        var (response, fetchedAt) = fetchOrCache(latitude, longitude, forecastDays = 1,
+            forceRefresh = forceRefresh)
+        var index = findIndex(response.hourly)
+
+        if (index == -1 && !forceRefresh) {
+            // Cached data doesn't cover the current hour (e.g. day boundary crossed); force a live fetch
+            val fresh = fetchOrCache(latitude, longitude, forecastDays = 1, forceRefresh = true)
+            response = fresh.first
+            fetchedAt = fresh.second
+            index = findIndex(response.hourly)
+        }
+
+        if (index == -1) error("Current hour not found in API response")
+
+        val hourly = response.hourly
+        val readings = parseReadingsAtIndex(hourly, index)
+        val aqiValue = hourly.europeanAqi?.getOrNull(index) ?: 0
+
+        val weather = if (includeWeather) weatherConditionsAt(hourly, now) else null
+
+        CurrentConditions(
+            pollenReadings = readings,
+            europeanAqi = aqiValue,
+            pm25 = hourly.pm25?.getOrNull(index) ?: 0.0,
+            pm10 = hourly.pm10?.getOrNull(index) ?: 0.0,
+            aqiSeverity = SeverityClassifier.aqiSeverity(aqiValue),
+            timestamp = now,
+            fetchedAtMillis = fetchedAt,
+            weather = weather
+        )
     }
 
     suspend fun getForecast(
@@ -138,9 +119,11 @@ class AirQualityRepository(context: Context) {
         val roundedLon = roundCoord(longitude)
         val now = System.currentTimeMillis()
 
+        val endpoint = if (forecastDays == 1) CachedForecastEntity.ENDPOINT_DAILY
+            else CachedForecastEntity.ENDPOINT_AIR_QUALITY
         if (!forceRefresh) {
             val cached = dao.getLatest(
-                roundedLat, roundedLon, forecastDays, CachedForecastEntity.ENDPOINT_AIR_QUALITY
+                roundedLat, roundedLon, forecastDays, endpoint
             )
             if (cached != null && (now - cached.fetchedAtMillis) < CACHE_MAX_AGE_MS) {
                 val response = json.decodeFromString<AirQualityResponse>(cached.responseJson)
@@ -152,7 +135,8 @@ class AirQualityRepository(context: Context) {
             }
         }
 
-        val rawJson = api.getAirQualityRaw(latitude, longitude, forecastDays)
+        val rawJson = if (forecastDays == 1) api.getDailyConditionsRaw(latitude, longitude)
+            else api.getAirQualityRaw(latitude, longitude, forecastDays)
         val response = json.decodeFromString<AirQualityResponse>(rawJson)
 
         dao.insert(
@@ -162,7 +146,7 @@ class AirQualityRepository(context: Context) {
                 forecastDays = forecastDays,
                 fetchedAtMillis = now,
                 responseJson = rawJson,
-                endpoint = CachedForecastEntity.ENDPOINT_AIR_QUALITY
+                endpoint = endpoint
             )
         )
 
@@ -171,43 +155,7 @@ class AirQualityRepository(context: Context) {
         return response to now
     }
 
-    private suspend fun fetchWeatherOrCache(
-        latitude: Double,
-        longitude: Double,
-        forecastDays: Int,
-        forceRefresh: Boolean
-    ): WeatherForecastResponse {
-        val roundedLat = roundCoord(latitude)
-        val roundedLon = roundCoord(longitude)
-        val now = System.currentTimeMillis()
-
-        val cached = if (forceRefresh) null else dao.getLatest(
-            roundedLat, roundedLon, forecastDays, CachedForecastEntity.ENDPOINT_WEATHER
-        )
-        if (cached != null && (now - cached.fetchedAtMillis) < CACHE_MAX_AGE_MS) {
-            val response = json.decodeFromString<WeatherForecastResponse>(cached.responseJson)
-            if (response.hourly.time.any { it.startsWith(java.time.LocalDate.now().toString()) }) return response
-        }
-
-        val rawJson = api.getWeatherRaw(latitude, longitude, forecastDays)
-        val response = json.decodeFromString<WeatherForecastResponse>(rawJson)
-
-        dao.insert(
-            CachedForecastEntity(
-                latitude = roundedLat,
-                longitude = roundedLon,
-                forecastDays = forecastDays,
-                fetchedAtMillis = now,
-                responseJson = rawJson,
-                endpoint = CachedForecastEntity.ENDPOINT_WEATHER
-            )
-        )
-
-        return response
-    }
-
     companion object {
-        private const val TAG = "AirQualityRepository"
         internal const val CACHE_MAX_AGE_MS = 60 * 60 * 1000L
         internal const val CACHE_CLEANUP_AGE_MS = 24 * 60 * 60 * 1000L
 
@@ -220,7 +168,7 @@ class AirQualityRepository(context: Context) {
          * missing or all three fields are absent for that index.
          */
         internal fun weatherConditionsAt(
-            hourly: WeatherHourlyData,
+            hourly: HourlyData,
             target: LocalDateTime
         ): WeatherConditions? {
             val index = hourly.time.indexOfFirst { timeStr ->

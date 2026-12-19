@@ -22,7 +22,7 @@ data class CurrentConditions(
 /**
  * Meteorological context for the current hour, sourced from the Open-Meteo
  * forecast endpoint. Nullable on [CurrentConditions] so the dashboard degrades
- * gracefully if the secondary fetch fails.
+ * gracefully if the hourly fields are unavailable.
  */
 data class WeatherConditions(
     /** km/h */

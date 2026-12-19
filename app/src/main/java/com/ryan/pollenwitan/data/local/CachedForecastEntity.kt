@@ -18,6 +18,6 @@ data class CachedForecastEntity(
 ) {
     companion object {
         const val ENDPOINT_AIR_QUALITY = "air_quality"
-        const val ENDPOINT_WEATHER = "weather"
+        const val ENDPOINT_DAILY = "daily_conditions"
     }
 }
