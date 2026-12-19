@@ -181,7 +181,8 @@ class AppDataImporter(private val context: Context) {
                         peakPollenJson = entry.peakPollenJson,
                         peakAqi = entry.peakAqi,
                         peakPm25 = entry.peakPm25,
-                        peakPm10 = entry.peakPm10
+                        peakPm10 = entry.peakPm10,
+                        notes = entry.notes
                     )
                 }
             )

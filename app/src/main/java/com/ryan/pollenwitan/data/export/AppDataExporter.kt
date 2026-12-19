@@ -70,7 +70,8 @@ class AppDataExporter(private val context: Context) {
                     peakPollenJson = entity.peakPollenJson,
                     peakAqi = entity.peakAqi,
                     peakPm25 = entity.peakPm25,
-                    peakPm10 = entity.peakPm10
+                    peakPm10 = entity.peakPm10,
+                    notes = entity.notes
                 )
             },
             locationSettings = ExportLocation(
