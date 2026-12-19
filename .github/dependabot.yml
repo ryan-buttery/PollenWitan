@@ -4,6 +4,16 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      android-build:
+        patterns:
+          - "gradle-wrapper"
+          - "com.android.application"
+          - "com.google.devtools.ksp"
+      ktor-json:
+        patterns:
+          - "io.ktor:*"
+          - "org.jetbrains.kotlinx:kotlinx-serialization-json"
     ignore:
       # CodeQL does not yet support Kotlin 2.3.x. Hold the entire
       # Kotlin plugin family at 2.2.x until CodeQL catches up.
