@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.runtime.*
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextAlign
 import com.ryan.pollenwitan.domain.model.*
 import java.time.Month
@@ -85,7 +87,8 @@ fun PollenCalendarScreen() {
                     .fillMaxWidth()
                     .padding(vertical = 6.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurface
                 )
             ) {
                 Row(
@@ -127,8 +130,7 @@ fun PollenCalendarScreen() {
                                 R.string.calendar_pre_season_from,
                                 preSeasonDate.format(dateFormatter)
                             ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = MaterialTheme.typography.bodySmall
                         )
 
                         Spacer(modifier = Modifier.height(4.dp))
@@ -140,11 +142,6 @@ fun PollenCalendarScreen() {
                         Text(
                             text = stringResource(statusLabel),
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (status == SeasonStatus.OffSeason) {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            } else {
-                                dotColor
-                            },
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -197,12 +194,19 @@ private fun LegendRow(color: androidx.compose.ui.graphics.Color, label: String) 
     }
 }
 
+// Opaque fills keep active months distinct from the off-season track across both themes.
+internal fun calendarShades(background: Color): List<Color> =
+    if (background.luminance() < 0.5f) {
+        listOf(Color(0xFF203B2C), Color(0xFF4CA68F), Color(0xFF8BDA83), Color(0xFFE4FF99))
+    } else {
+        listOf(Color(0xFFE0D9CC), Color(0xFF40815C), Color(0xFF23583B), Color(0xFF0D3520))
+    }
+
 @Composable
 private fun SeasonTimeline(today: LocalDate) {
     val locale = LocalConfiguration.current.locales[0]
     val colors = MaterialTheme.colorScheme
-    val shades = listOf(colors.surfaceVariant, colors.primary.copy(alpha = .30f),
-        colors.primary.copy(alpha = .62f), colors.primary)
+    val shades = calendarShades(colors.background)
     var selected by remember { mutableStateOf<PollenType?>(null) }
     Text(stringResource(R.string.season_now, today.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)),
         style = MaterialTheme.typography.titleMedium)
@@ -215,14 +219,20 @@ private fun SeasonTimeline(today: LocalDate) {
             Column(Modifier.fillMaxWidth().clickable { selected = if (selected == type) null else type }
                 .padding(vertical = 5.dp)) {
                 Text(type.localizedName(), style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.background(colors.surface).padding(end = 4.dp))
-                Row(Modifier.fillMaxWidth()) {
+                    modifier = Modifier.background(colors.background).padding(end = 4.dp))
+                Row(Modifier.fillMaxWidth().height(20.dp), verticalAlignment = Alignment.Bottom) {
                     Month.entries.forEach { month ->
-                        Box(Modifier.weight(1f).height(18.dp).padding(horizontal = 1.dp)
-                            .background(shades[type.typicalIntensity(month.value)])
+                        val level = type.typicalIntensity(month.value)
+                        // Height also communicates intensity without relying on colour.
+                        Box(Modifier.weight(1f).height((5 + level * 5).dp)
+                            .padding(horizontal = 1.dp)
+                            .background(shades[level])
                             .drawBehind {
-                                if (month == today.month) drawLine(colors.onSurface,
-                                    Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), 2.dp.toPx())
+                                if (month == today.month) {
+                                    val ink = if (level == 0) colors.onSurface else colors.background
+                                    drawLine(ink, Offset(size.width / 2, 0f),
+                                        Offset(size.width / 2, size.height), 2.dp.toPx())
+                                }
                             })
                     }
                 }
@@ -234,7 +244,8 @@ private fun SeasonTimeline(today: LocalDate) {
             Text(month.getDisplayName(TextStyle.NARROW_STANDALONE, locale),
                 modifier = Modifier.weight(1f), textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (month == today.month) colors.primary else colors.onSurface)
+                fontWeight = if (month == today.month) FontWeight.Bold else FontWeight.Normal,
+                color = colors.onSurface)
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
