@@ -214,8 +214,7 @@ private fun SymptomRatingRow(
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelSmall,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
