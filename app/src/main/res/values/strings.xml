@@ -275,8 +275,8 @@
     <!-- Pollen Calendar -->
     <string name="nav_pollen_calendar">Pollen Calendar</string>
     <string name="calendar_title">Pollen Season Calendar</string>
-    <string name="calendar_intro">Typical pollen season dates for Central Europe (Poznań region). These dates are used for pre-season medication alerts.</string>
-    <string name="calendar_season_start">Season starts: %1$s</string>
+    <string name="calendar_intro">Pre-season medication reminders are based on the start of each pollen season.</string>
+    <string name="calendar_season_range">Season from %1$s to %2$s</string>
     <string name="calendar_pre_season_from">Pre-season alert from: %1$s</string>
     <string name="calendar_pre_season_now">Pre-season — consider starting medication</string>
     <string name="calendar_in_season">Currently in season</string>
@@ -284,7 +284,7 @@
     <string name="calendar_legend_in_season">In season</string>
     <string name="calendar_legend_pre_season">Pre-season alert window</string>
     <string name="calendar_legend_off_season">Off season</string>
-    <string name="calendar_disclaimer">Dates are approximate and based on typical aerobiological data for Central Europe. Actual season timing varies by year and weather conditions.</string>
+    <string name="calendar_disclaimer">Dates are estimates for the Poznań region, except for olive, which uses Mediterranean dates. Actual timing varies with the weather each year.</string>
 
     <!-- Useful Information -->
     <string name="nav_useful_info">Useful Information</string>
