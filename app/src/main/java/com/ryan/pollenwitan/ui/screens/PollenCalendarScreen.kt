@@ -23,12 +23,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ryan.pollenwitan.R
 import com.ryan.pollenwitan.domain.model.PollenSeasonCalendar
-import com.ryan.pollenwitan.domain.model.PollenType
+import com.ryan.pollenwitan.domain.model.SeasonStatus
 import com.ryan.pollenwitan.ui.theme.SeverityColors
 import com.ryan.pollenwitan.ui.theme.localizedName
 import java.time.LocalDate
@@ -61,15 +62,13 @@ fun PollenCalendarScreen() {
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Sort by season start date
-        val sortedEntries = PollenSeasonCalendar.seasonStart.entries.sortedBy { it.value }
+        val dateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+            .withLocale(LocalConfiguration.current.locales[0])
+        val sortedEntries = PollenSeasonCalendar.seasons.entries.sortedBy { it.value.start }
 
-        sortedEntries.forEach { (pollenType, monthDay) ->
-            val seasonStartDate = monthDay.atYear(today.year)
-            val preSeasonDate = seasonStartDate.minusWeeks(4)
-            val isActive = !today.isBefore(seasonStartDate)
-            val isPreSeason = today in preSeasonDate..seasonStartDate.minusDays(1)
-            val dateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)
+        sortedEntries.forEach { (pollenType, season) ->
+            val status = season.statusOn(today)
+            val preSeasonDate = season.preSeasonStart(today.year)
 
             Card(
                 modifier = Modifier
@@ -84,10 +83,10 @@ fun PollenCalendarScreen() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Status indicator
-                    val dotColor = when {
-                        isActive -> SeverityColors.High
-                        isPreSeason -> SeverityColors.Moderate
-                        else -> SeverityColors.None
+                    val dotColor = when (status) {
+                        SeasonStatus.InSeason -> SeverityColors.High
+                        SeasonStatus.PreSeason -> SeverityColors.Moderate
+                        SeasonStatus.OffSeason -> SeverityColors.None
                     }
                     Box(
                         modifier = Modifier
@@ -107,8 +106,9 @@ fun PollenCalendarScreen() {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = stringResource(
-                                R.string.calendar_season_start,
-                                seasonStartDate.format(dateFormatter)
+                                R.string.calendar_season_range,
+                                season.start.atYear(today.year).format(dateFormatter),
+                                season.end.atYear(today.year).format(dateFormatter)
                             ),
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -121,23 +121,22 @@ fun PollenCalendarScreen() {
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        if (isPreSeason) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = stringResource(R.string.calendar_pre_season_now),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = SeverityColors.Moderate,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        } else if (isActive) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = stringResource(R.string.calendar_in_season),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = SeverityColors.High,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        val statusLabel = when (status) {
+                            SeasonStatus.InSeason -> R.string.calendar_in_season
+                            SeasonStatus.PreSeason -> R.string.calendar_pre_season_now
+                            SeasonStatus.OffSeason -> R.string.calendar_legend_off_season
                         }
+                        Text(
+                            text = stringResource(statusLabel),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (status == SeasonStatus.OffSeason) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                dotColor
+                            },
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             }
