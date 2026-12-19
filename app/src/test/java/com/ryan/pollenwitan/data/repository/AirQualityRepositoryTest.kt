@@ -466,7 +466,7 @@ class AirQualityRepositoryTest {
         val result = weatherConditionsAt(hourly, target)
 
         assertNotNull(result)
-        assertEquals(12.5, result!!.windSpeedKmh, 0.001)
+        assertEquals(12.5, result!!.windSpeedKmh!!, 0.001)
         assertEquals(180, result.windDirectionDegrees)
         assertEquals(60, result.precipitationProbabilityPercent)
     }
@@ -498,7 +498,7 @@ class AirQualityRepositoryTest {
     }
 
     @Test
-    fun `weatherConditionsAt fills missing fields with zero when at least one present`() {
+    fun `weatherConditionsAt keeps missing wind distinct from calm northerly wind`() {
         val target = LocalDateTime.of(2026, 4, 9, 14, 0)
         val hourly = WeatherHourlyData(
             time = listOf("2026-04-09T14:00"),
@@ -510,8 +510,8 @@ class AirQualityRepositoryTest {
         val result = weatherConditionsAt(hourly, target)
 
         assertNotNull(result)
-        assertEquals(0.0, result!!.windSpeedKmh, 0.001)
-        assertEquals(0, result.windDirectionDegrees)
+        assertNull(result!!.windSpeedKmh)
+        assertNull(result.windDirectionDegrees)
         assertEquals(75, result.precipitationProbabilityPercent)
     }
 

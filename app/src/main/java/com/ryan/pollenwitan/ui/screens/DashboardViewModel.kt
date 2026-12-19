@@ -1,6 +1,15 @@
 package com.ryan.pollenwitan.ui.screens
 
 import android.app.Application
+import com.ryan.pollenwitan.domain.DiaryInsights
+import com.ryan.pollenwitan.domain.WeekSummary
+import com.ryan.pollenwitan.domain.calibration.*
+import com.ryan.pollenwitan.domain.model.PollenType
+import com.ryan.pollenwitan.data.repository.InsightPrefs
+import java.time.LocalDate
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ryan.pollenwitan.data.repository.AirQualityRepository
@@ -45,6 +54,8 @@ data class MedicineSlot(
 )
 
 data class DashboardUiState(
+    val week: WeekSummary? = null,
+    val finding: PollenType? = null,
     val weatherState: WeatherState = WeatherState.Loading,
     val profiles: List<UserProfile> = emptyList(),
     val selectedProfileId: String = "",
@@ -72,6 +83,31 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     private val medicineRepository = MedicineRepository(application)
     private val doseTrackingRepository = DoseTrackingRepository(application)
     private val symptomDiaryRepository = SymptomDiaryRepository(application)
+
+    private val insights = InsightPrefs(application)
+    private val rotation = mutableMapOf<String, Int>()
+
+    fun dismiss(id: String, type: PollenType) {
+        viewModelScope.launch { insights.hide(id, type) }
+    }
+
+    private fun history(profile: UserProfile) = flow {
+        val today = LocalDate.now()
+        val start = today.minusDays(90)
+        val index = rotation.getOrPut(profile.id) { insights.nextIndex(profile.id) }
+        val schedule = profile.medicineAssignments.associate { it.medicineId to it.reminderHours.size }
+        combine(
+            symptomDiaryRepository.getHistory(profile.id, start, today),
+            doseTrackingRepository.getHistoryForDateRange(profile.id, start, today),
+            insights.hidden(profile.id)
+        ) { entries, doses, hidden ->
+            val confirmed = doses.filter { it.slotIndex in 0 until (schedule[it.medicineId] ?: 0) }
+                .groupingBy { LocalDate.parse(it.date) }.eachCount()
+            val week = DiaryInsights.week(today, entries, schedule.values.sum(), confirmed)
+            val analysis = analyzeDiary(profile, entries, doses)
+            week to analysis.visibleInsight(hidden, index)
+        }.flowOn(Dispatchers.Default).collect { emit(it) }
+    }
 
     private val _weatherState = MutableStateFlow<WeatherState>(WeatherState.Loading)
     private val _isRefreshing = MutableStateFlow(false)
@@ -108,11 +144,13 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
             }
             val symptomFlow = symptomDiaryRepository.observeTodayEntry(selectedProfile.id)
 
-            combine(doseFlow, symptomFlow) { confirmations, symptomEntry ->
+            combine(doseFlow, symptomFlow, history(selectedProfile)) { confirmations, symptomEntry, insights ->
                 val slots = if (selectedProfile.medicineAssignments.isNotEmpty()) {
                     buildMedicineSlots(selectedProfile, medicines, confirmations)
                 } else emptyList()
                 baseState.copy(
+                    week = insights.first,
+                    finding = insights.second,
                     medicineSlots = slots,
                     todaySymptomEntry = symptomEntry
                 )
@@ -165,7 +203,8 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
                 val result = airQualityRepository.getCurrentConditions(
                     location.latitude,
                     location.longitude,
-                    forceRefresh = manual
+                    forceRefresh = manual,
+                    includeWeather = true
                 )
                 if (!isActive) return@launch
                 result.fold(
@@ -223,4 +262,13 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
         medicines: List<Medicine>,
         confirmations: Set<DoseConfirmation>
     ): List<MedicineSlot> = DashboardLogic.buildMedicineSlots(profile, medicines, confirmations)
+}
+
+internal fun DiscoveryAnalysis.visibleInsight(hidden: Set<String>, index: Int): PollenType? {
+    if (overallDataStatus != DataStatus.SUFFICIENT) return null
+    val eligible = results.filter {
+        it.confidence == Confidence.HIGH && it.correlationStrength == CorrelationStrength.STRONG &&
+            it.pollenType.name !in hidden
+    }
+    return if (eligible.isEmpty()) null else eligible[index.mod(eligible.size)].pollenType
 }

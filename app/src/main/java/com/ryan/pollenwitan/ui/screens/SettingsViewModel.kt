@@ -115,12 +115,29 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun setLeadMinutes(minutes: Int) {
+        viewModelScope.launch {
+            notificationPrefsRepository.setLeadMinutes(minutes)
+            rescheduleBriefing()
+        }
+    }
+
+    private fun rescheduleBriefing() {
+        com.ryan.pollenwitan.worker.PollenCheckWorker.replan(getApplication())
+    }
+
     fun setMorningBriefingEnabled(enabled: Boolean) {
-        viewModelScope.launch { notificationPrefsRepository.setMorningBriefingEnabled(enabled) }
+        viewModelScope.launch {
+            notificationPrefsRepository.setMorningBriefingEnabled(enabled)
+            rescheduleBriefing()
+        }
     }
 
     fun setMorningBriefingHour(hour: Int) {
-        viewModelScope.launch { notificationPrefsRepository.setMorningBriefingHour(hour) }
+        viewModelScope.launch {
+            notificationPrefsRepository.setMorningBriefingHour(hour)
+            rescheduleBriefing()
+        }
     }
 
     fun setThresholdAlertsEnabled(enabled: Boolean) {

@@ -1,6 +1,9 @@
 package com.ryan.pollenwitan.ui.screens
 
 import android.app.Application
+import com.ryan.pollenwitan.domain.DiaryInsights
+import com.ryan.pollenwitan.domain.MedicineComparison
+import com.ryan.pollenwitan.data.repository.MedicineRepository
 import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -42,6 +45,7 @@ data class SymptomTrendsUiState(
     val profiles: List<UserProfile> = emptyList(),
     val selectedProfileId: String = "",
     val range: TrendRange = TrendRange.MONTH,
+    val comparisons: List<MedicineComparison> = emptyList(),
     val snapshots: List<DaySnapshot> = emptyList(),
     val selectedDay: DaySnapshot? = null,
     val symptomNames: List<String> = emptyList(),
@@ -56,6 +60,7 @@ class SymptomTrendsViewModel(application: Application) : AndroidViewModel(applic
     private val profileRepository = ProfileRepository(application)
     private val symptomDiaryRepository = SymptomDiaryRepository(application)
     private val doseTrackingRepository = DoseTrackingRepository(application)
+    private val medicines = MedicineRepository(application)
     private val json = Json { ignoreUnknownKeys = true }
 
     private val _range = MutableStateFlow(TrendRange.MONTH)
@@ -93,13 +98,19 @@ class SymptomTrendsViewModel(application: Application) : AndroidViewModel(applic
             )
 
             val diaryFlow = symptomDiaryRepository.getHistory(profile.id, startDate, endDate)
-            val doseFlow = if (expectedDosesPerDay > 0) {
+            val doseFlow = if (profile.medicineAssignments.isNotEmpty()) {
                 doseTrackingRepository.getHistoryForDateRange(profile.id, startDate, endDate)
             } else {
                 flowOf(emptyList())
             }
 
-            combine(diaryFlow, doseFlow) { entries, doseHistory ->
+            combine(diaryFlow, doseFlow, medicines.getMedicines()) { entries, doseHistory, catalog ->
+                val comparisons = profile.medicineAssignments.mapNotNull { assignment ->
+                    val med = catalog.find { it.id == assignment.medicineId } ?: return@mapNotNull null
+                    val dates = doseHistory.filter { it.confirmed && it.medicineId == med.id }
+                        .map { LocalDate.parse(it.date) }.toSet()
+                    DiaryInsights.compare(med.name, entries, dates)
+                }
                 val snapshots = SymptomTrendsLogic.buildSnapshots(
                     entries, doseHistory, expectedDosesPerDay,
                     startDate, params.range.days, json
@@ -112,6 +123,7 @@ class SymptomTrendsViewModel(application: Application) : AndroidViewModel(applic
                     profiles = params.profiles,
                     selectedProfileId = params.selectedId,
                     range = params.range,
+                    comparisons = comparisons,
                     snapshots = snapshots,
                     selectedDay = snapshots.find { it.date == params.selectedDay },
                     symptomNames = symptomNames,

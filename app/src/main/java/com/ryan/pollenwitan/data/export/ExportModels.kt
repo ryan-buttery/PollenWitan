@@ -116,7 +116,8 @@ data class ExportNotificationPrefs(
     val symptomReminderEnabled: Boolean,
     val symptomReminderHour: Int,
     val missedDoseEscalationEnabled: Boolean = true,
-    val missedDoseWindowMinutes: Int = 120
+    val missedDoseWindowMinutes: Int = 120,
+    val leadMinutes: Int = 90
 )
 
 @Serializable

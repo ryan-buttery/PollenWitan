@@ -150,7 +150,7 @@
     <string name="settings_notifications">Powiadomienia</string>
     <string name="settings_grant_notification_permission">Przyznaj uprawnienia do powiadomień</string>
     <string name="settings_morning_briefing">Poranny raport</string>
-    <string name="settings_morning_briefing_desc">Codzienne podsumowanie o %1$s</string>
+    <string name="settings_morning_briefing_desc">Codzienne podsumowanie najwcześniej o %1$s. Jeśli brak wyraźnego szczytu, obowiązuje ta godzina.</string>
     <string name="settings_hour">Godzina:</string>
     <string name="settings_threshold_alerts">Alerty progowe</string>
     <string name="settings_threshold_alerts_desc">Alert gdy pyłki osiągną poziom Wysoki lub Bardzo wysoki</string>
@@ -532,4 +532,21 @@
     <string name="db_reset_message">Lokalna pamięć podręczna prognozy nie mogła zostać odszyfrowana i musiała zostać wyczyszczona. Twoje profile i ustawienia nie zostały zmienione. Nowe dane prognozy zostaną pobrane automatycznie.</string>
     <string name="keystore_reset_title">Ustawienia zresetowane</string>
     <string name="keystore_reset_message">Ustawienia zabezpieczeń urządzenia zostały zmienione i zaszyfrowane dane aplikacji nie mogły zostać odzyskane. Profile, leki i preferencje zostały zresetowane. Prosimy o ponowną konfigurację ustawień.</string>
+    <string name="week_heading">Ostatnie 7 dni</string>
+    <string name="week_empty">Brak danych. Dodaj wpis w dzienniku, aby zobaczyć podsumowanie tygodnia.</string>
+    <string name="week_average">Średnie nasilenie objawów %1$.1f/5 · Dni z wpisem %2$d/7</string>
+    <string name="week_extremes">Najlepszy dzień %1$s (%2$.1f) · Najgorszy %3$s (%4$.1f)</string>
+    <string name="week_adherence">Potwierdzone dawki w dniach z wpisami · %1$d%%</string>
+    <string name="week_pollen">Najwyższe odnotowane stężenie pyłku · %1$s</string>
+    <string name="insight_strong">%1$s — silna korelacja stężenia pyłku z nasileniem objawów. Zobacz szczegóły →</string>
+    <string name="med_compare">Skuteczność leków</string>
+    <string name="med_counts">Dni z potwierdzoną dawką · %1$d\nDni bez potwierdzonej dawki · %2$d</string>
+    <string name="med_insufficient">Za mało danych. Potrzeba co najmniej 5 dni z wpisami w każdej grupie.</string>
+    <string name="med_means">Średnie nasilenie objawów z potwierdzoną dawką · %1$.1f/5\nBez potwierdzonej dawki · %2$.1f/5</string>
+    <string name="med_change">Różnica w dniach z potwierdzoną dawką · %1$+.1f%%</string>
+    <string name="med_zero">Nie można obliczyć różnicy procentowej, bo średnia porównawcza wynosi zero.</string>
+    <string name="med_caution">Brak wpisu może oznaczać nieodnotowaną dawkę. Porównanie nie dowodzi związku przyczynowego.</string>
+    <string name="season_now">Typowe natężenie · Bieżący miesiąc — %1$s</string>
+    <string name="season_related">%1$s · Możliwe reakcje krzyżowe z żywnością — %2$s</string>
+    <string name="peak_lead">Powiadom %1$d min przed szczytem pylenia</string>
 </resources>

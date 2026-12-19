@@ -26,9 +26,9 @@ data class CurrentConditions(
  */
 data class WeatherConditions(
     /** km/h */
-    val windSpeedKmh: Double,
+    val windSpeedKmh: Double?,
     /** Compass bearing in degrees (0 = N, 90 = E, 180 = S, 270 = W). */
-    val windDirectionDegrees: Int,
+    val windDirectionDegrees: Int?,
     /** Probability of precipitation, 0-100. */
-    val precipitationProbabilityPercent: Int
+    val precipitationProbabilityPercent: Int?
 )

@@ -85,6 +85,7 @@ class AppDataExporter(private val context: Context) {
             ),
             notificationPrefs = ExportNotificationPrefs(
                 morningBriefingEnabled = notifPrefs.morningBriefingEnabled,
+                leadMinutes = notifPrefs.leadMinutes,
                 morningBriefingHour = notifPrefs.morningBriefingHour,
                 thresholdAlertsEnabled = notifPrefs.thresholdAlertsEnabled,
                 compoundRiskAlertsEnabled = notifPrefs.compoundRiskAlertsEnabled,

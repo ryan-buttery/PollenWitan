@@ -37,7 +37,8 @@ class AirQualityRepository(context: Context) {
     suspend fun getCurrentConditions(
         latitude: Double,
         longitude: Double,
-        forceRefresh: Boolean = false
+        forceRefresh: Boolean = false,
+        includeWeather: Boolean = false
     ): Result<CurrentConditions> = runCatching {
         coroutineScope {
             val now = LocalDateTime.now().truncatedTo(ChronoUnit.HOURS)
@@ -51,7 +52,7 @@ class AirQualityRepository(context: Context) {
             val airQualityDeferred = async {
                 fetchOrCache(latitude, longitude, forecastDays = 1, forceRefresh = forceRefresh)
             }
-            val weatherDeferred = async {
+            val weatherDeferred = if (!includeWeather) null else async {
                 runCatching { fetchWeatherOrCache(latitude, longitude, forecastDays = 1, forceRefresh = forceRefresh) }
                     .onFailure { Log.w(TAG, "Weather fetch failed; falling back to null", it) }
                     .getOrNull()
@@ -74,7 +75,7 @@ class AirQualityRepository(context: Context) {
             val readings = parseReadingsAtIndex(hourly, index)
             val aqiValue = hourly.europeanAqi?.getOrNull(index) ?: 0
 
-            val weather = weatherDeferred.await()?.let { weatherResponse ->
+            val weather = weatherDeferred?.await()?.let { weatherResponse ->
                 weatherConditionsAt(weatherResponse.hourly, now)
             }
 
@@ -142,7 +143,12 @@ class AirQualityRepository(context: Context) {
                 roundedLat, roundedLon, forecastDays, CachedForecastEntity.ENDPOINT_AIR_QUALITY
             )
             if (cached != null && (now - cached.fetchedAtMillis) < CACHE_MAX_AGE_MS) {
-                return json.decodeFromString<AirQualityResponse>(cached.responseJson) to cached.fetchedAtMillis
+                val response = json.decodeFromString<AirQualityResponse>(cached.responseJson)
+                // Yesterday's cached response can include today but omit tomorrow.
+                val lastDate = LocalDate.now().plusDays(forecastDays - 1L)
+                if (response.hourly.time.lastOrNull()?.startsWith(lastDate.toString()) == true) {
+                    return response to cached.fetchedAtMillis
+                }
             }
         }
 
@@ -179,7 +185,8 @@ class AirQualityRepository(context: Context) {
             roundedLat, roundedLon, forecastDays, CachedForecastEntity.ENDPOINT_WEATHER
         )
         if (cached != null && (now - cached.fetchedAtMillis) < CACHE_MAX_AGE_MS) {
-            return json.decodeFromString<WeatherForecastResponse>(cached.responseJson)
+            val response = json.decodeFromString<WeatherForecastResponse>(cached.responseJson)
+            if (response.hourly.time.any { it.startsWith(java.time.LocalDate.now().toString()) }) return response
         }
 
         val rawJson = api.getWeatherRaw(latitude, longitude, forecastDays)
@@ -229,9 +236,9 @@ class AirQualityRepository(context: Context) {
             if (windSpeed == null && windDir == null && precipProb == null) return null
 
             return WeatherConditions(
-                windSpeedKmh = windSpeed ?: 0.0,
-                windDirectionDegrees = windDir?.toInt()?.mod(360) ?: 0,
-                precipitationProbabilityPercent = precipProb ?: 0
+                windSpeedKmh = windSpeed,
+                windDirectionDegrees = windDir?.toInt()?.mod(360),
+                precipitationProbabilityPercent = precipProb
             )
         }
 

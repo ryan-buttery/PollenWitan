@@ -75,6 +75,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun DashboardScreen(
     viewModel: DashboardViewModel = viewModel(),
+    onNavigateToTrends: () -> Unit,
     onNavigateToCheckIn: () -> Unit = {},
     onNavigateToDiscovery: (String) -> Unit = {}
 ) {
@@ -88,6 +89,15 @@ fun DashboardScreen(
             modifier = Modifier.fillMaxSize()
         ) {
             DashboardContent(
+                summary = {
+                    uiState.selectedProfile?.let { profile ->
+                        uiState.finding?.let { type ->
+                            DiscoveryCard(type, { onNavigateToDiscovery(profile.id) },
+                                { viewModel.dismiss(profile.id, type) })
+                        }
+                        WeekCard(uiState.week, onNavigateToTrends)
+                    }
+                },
                 conditions = weather.conditions,
                 fetchedAtMillis = weather.fetchedAtMillis,
                 profiles = uiState.profiles,
@@ -147,6 +157,7 @@ private fun ErrorContent(message: String, onRetry: () -> Unit) {
 
 @Composable
 private fun DashboardContent(
+    summary: @Composable () -> Unit,
     conditions: CurrentConditions,
     fetchedAtMillis: Long,
     profiles: List<UserProfile>,
@@ -298,6 +309,8 @@ private fun DashboardContent(
             Spacer(modifier = Modifier.height(12.dp))
             WeatherContextCard(weather)
         }
+
+        summary()
 
         // Discovery mode banner
         if (selectedProfile != null && selectedProfile.discoveryMode) {
@@ -607,17 +620,15 @@ private fun Context.isReduceMotionEnabled(): Boolean = remember {
 
 @Composable
 private fun WeatherContextCard(weather: WeatherConditions) {
-    val windKmh = weather.windSpeedKmh.toInt()
-    val compass = compassDirection(weather.windDirectionDegrees)
-    val rainPct = weather.precipitationProbabilityPercent
-    val cd = stringResource(
-        R.string.dashboard_weather_content_description,
-        windKmh, compass, rainPct
-    )
+    val compass = weather.windDirectionDegrees?.let(::compassDirection).orEmpty()
+    val wind = weather.windSpeedKmh?.let {
+        stringResource(R.string.dashboard_weather_wind_value, it.toInt(), compass).trim()
+    } ?: compass.ifEmpty { "—" }
+    val rain = weather.precipitationProbabilityPercent?.let {
+        stringResource(R.string.dashboard_weather_rain_value, it)
+    } ?: "—"
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { contentDescription = cd },
+        modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         )
@@ -632,12 +643,12 @@ private fun WeatherContextCard(weather: WeatherConditions) {
             WeatherStat(
                 icon = Icons.Filled.Air,
                 label = stringResource(R.string.dashboard_weather_wind_label),
-                value = stringResource(R.string.dashboard_weather_wind_value, windKmh, compass)
+                value = wind
             )
             WeatherStat(
                 icon = Icons.Filled.WaterDrop,
                 label = stringResource(R.string.dashboard_weather_rain_label),
-                value = stringResource(R.string.dashboard_weather_rain_value, rainPct)
+                value = rain
             )
         }
     }

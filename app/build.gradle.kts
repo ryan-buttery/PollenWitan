@@ -28,8 +28,8 @@ namespace = "com.ryan.pollenwitan"
         applicationId = "com.ryan.pollenwitan"
         minSdk = 26
         targetSdk = 36
-        versionCode = 15
-        versionName = "1.1.3"
+        versionCode = 16
+        versionName = "1.2.0"
     }
 
     signingConfigs {

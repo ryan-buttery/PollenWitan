@@ -1,5 +1,13 @@
 package com.ryan.pollenwitan.ui.screens
 
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.*
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.style.TextAlign
+import com.ryan.pollenwitan.domain.model.*
+import java.time.Month
+import java.time.format.TextStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -65,6 +73,8 @@ fun PollenCalendarScreen() {
         val dateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
             .withLocale(LocalConfiguration.current.locales[0])
         val sortedEntries = PollenSeasonCalendar.seasons.entries.sortedBy { it.value.start }
+        SeasonTimeline(today)
+        Spacer(Modifier.height(12.dp))
 
         sortedEntries.forEach { (pollenType, season) ->
             val status = season.statusOn(today)
@@ -184,5 +194,56 @@ private fun LegendRow(color: androidx.compose.ui.graphics.Color, label: String) 
             text = label,
             style = MaterialTheme.typography.bodySmall
         )
+    }
+}
+
+@Composable
+private fun SeasonTimeline(today: LocalDate) {
+    val locale = LocalConfiguration.current.locales[0]
+    val colors = MaterialTheme.colorScheme
+    val shades = listOf(colors.surfaceVariant, colors.primary.copy(alpha = .30f),
+        colors.primary.copy(alpha = .62f), colors.primary)
+    var selected by remember { mutableStateOf<PollenType?>(null) }
+    Text(stringResource(R.string.season_now, today.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)),
+        style = MaterialTheme.typography.titleMedium)
+    Spacer(Modifier.height(8.dp))
+    Column(Modifier.fillMaxWidth().drawBehind {
+        val x = size.width * (today.monthValue - .5f) / 12
+        drawLine(colors.onSurface, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
+    }) {
+        PollenSeasonCalendar.seasons.keys.forEach { type ->
+            Column(Modifier.fillMaxWidth().clickable { selected = if (selected == type) null else type }
+                .padding(vertical = 5.dp)) {
+                Text(type.localizedName(), style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.background(colors.surface).padding(end = 4.dp))
+                Row(Modifier.fillMaxWidth()) {
+                    Month.entries.forEach { month ->
+                        Box(Modifier.weight(1f).height(18.dp).padding(horizontal = 1.dp)
+                            .background(shades[type.typicalIntensity(month.value)])
+                            .drawBehind {
+                                if (month == today.month) drawLine(colors.onSurface,
+                                    Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), 2.dp.toPx())
+                            })
+                    }
+                }
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth()) {
+        Month.entries.forEach { month ->
+            Text(month.getDisplayName(TextStyle.NARROW_STANDALONE, locale),
+                modifier = Modifier.weight(1f), textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (month == today.month) colors.primary else colors.onSurface)
+        }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        listOf(R.string.severity_low, R.string.severity_moderate, R.string.severity_high)
+            .forEachIndexed { index, label -> LegendRow(shades[index + 1], stringResource(label)) }
+    }
+    selected?.let { type ->
+        val entry = CrossReactivityData.entries.first { it.pollenType == type }
+        Text(stringResource(R.string.season_related, type.localizedName(), stringResource(entry.foodsRes)),
+            modifier = Modifier.padding(vertical = 8.dp))
     }
 }

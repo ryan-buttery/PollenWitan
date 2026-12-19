@@ -206,6 +206,7 @@ class AppDataImporter(private val context: Context) {
         // Restore notification prefs
         val np = data.notificationPrefs
         notifRepo.setMorningBriefingEnabled(np.morningBriefingEnabled)
+        notifRepo.setLeadMinutes(np.leadMinutes)
         notifRepo.setMorningBriefingHour(np.morningBriefingHour)
         notifRepo.setThresholdAlertsEnabled(np.thresholdAlertsEnabled)
         notifRepo.setCompoundRiskAlertsEnabled(np.compoundRiskAlertsEnabled)

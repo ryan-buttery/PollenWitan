@@ -152,7 +152,7 @@
     <string name="settings_notifications">Notifications</string>
     <string name="settings_grant_notification_permission">Grant Notification Permission</string>
     <string name="settings_morning_briefing">Morning briefing</string>
-    <string name="settings_morning_briefing_desc">Daily summary at %1$s</string>
+    <string name="settings_morning_briefing_desc">Daily briefing no earlier than %1$s. Uses this time when there is no clear peak.</string>
     <string name="settings_hour">Hour:</string>
     <string name="settings_threshold_alerts">Threshold alerts</string>
     <string name="settings_threshold_alerts_desc">Alert when pollen reaches High or Very High</string>
@@ -534,4 +534,21 @@
     <string name="db_reset_message">The local forecast cache could not be decrypted and had to be cleared. Your profiles and settings are unaffected. Fresh forecast data will be fetched automatically.</string>
     <string name="keystore_reset_title">Settings reset</string>
     <string name="keystore_reset_message">Your device security settings changed and encrypted app data could not be recovered. Profiles, medicines, and preferences have been reset. Please reconfigure your settings.</string>
+    <string name="week_heading">Last 7 days</string>
+    <string name="week_empty">No data yet. Complete a daily check-in to see your week.</string>
+    <string name="week_average">Average symptoms %1$.1f/5 · Days logged %2$d/7</string>
+    <string name="week_extremes">Best %1$s (%2$.1f) · Worst %3$s (%4$.1f)</string>
+    <string name="week_adherence">Scheduled doses confirmed on logged days · %1$d%%</string>
+    <string name="week_pollen">Highest recorded pollen count · %1$s</string>
+    <string name="insight_strong">%1$s pollen levels correlate strongly with your symptom scores. See the evidence →</string>
+    <string name="med_compare">Medication effectiveness</string>
+    <string name="med_counts">Days with a dose logged · %1$d\nDays without a logged dose · %2$d</string>
+    <string name="med_insufficient">Not enough data. Log at least 5 diary days in each group.</string>
+    <string name="med_means">Average symptoms with a dose logged · %1$.1f/5\nWithout a logged dose · %2$.1f/5</string>
+    <string name="med_change">Difference on days with a recorded dose · %1$+.1f%%</string>
+    <string name="med_zero">Percentage unavailable because the comparison average is zero.</string>
+    <string name="med_caution">A missing record may mean an unlogged dose. This comparison cannot establish cause and effect.</string>
+    <string name="season_now">Typical intensity · Current month — %1$s</string>
+    <string name="season_related">%1$s · Possible food cross-reactions — %2$s</string>
+    <string name="peak_lead">Notify %1$d min before the pollen peak</string>
 </resources>

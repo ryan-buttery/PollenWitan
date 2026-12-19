@@ -394,6 +394,7 @@ fun AppNavGraph(
                 }
                 composable(Screen.Dashboard.route) {
                     DashboardScreen(
+                        onNavigateToTrends = { navController.navigate(Screen.SymptomTrends.route) },
                         onNavigateToCheckIn = {
                             navController.navigate(Screen.SymptomCheckIn.createRoute())
                         },

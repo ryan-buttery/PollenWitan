@@ -499,6 +499,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = viewModel()) {
                 NotificationSettings(
                     prefs = uiState.notificationPrefs,
                     onMorningBriefingToggle = viewModel::setMorningBriefingEnabled,
+                    onLeadChange = viewModel::setLeadMinutes,
                     onMorningHourChange = viewModel::setMorningBriefingHour,
                     onThresholdToggle = viewModel::setThresholdAlertsEnabled,
                     onCompoundRiskToggle = viewModel::setCompoundRiskAlertsEnabled,
@@ -726,6 +727,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = viewModel()) {
 private fun NotificationSettings(
     prefs: NotificationPrefs,
     onMorningBriefingToggle: (Boolean) -> Unit,
+    onLeadChange: (Int) -> Unit,
     onMorningHourChange: (Int) -> Unit,
     onThresholdToggle: (Boolean) -> Unit,
     onCompoundRiskToggle: (Boolean) -> Unit,
@@ -784,6 +786,14 @@ private fun NotificationSettings(
                 }
             }
         }
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.peak_lead, prefs.leadMinutes))
+        androidx.compose.material3.Slider(
+            value = prefs.leadMinutes.toFloat(),
+            valueRange = 30f..180f,
+            steps = 4,
+            onValueChange = { onLeadChange(it.toInt()) }
+        )
     }
 
     Spacer(modifier = Modifier.height(16.dp))

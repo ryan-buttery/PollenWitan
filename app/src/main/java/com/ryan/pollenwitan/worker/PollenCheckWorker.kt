@@ -5,6 +5,13 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.util.Log
 import androidx.core.content.ContextCompat
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
+import java.time.Duration
+import java.time.ZoneId
+import java.util.concurrent.TimeUnit
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.ryan.pollenwitan.R
@@ -70,35 +77,40 @@ class PollenCheckWorker(
         val now = LocalDateTime.now()
         val multiProfile = profiles.size > 1
 
-        // Morning briefing: send once per day, on the first run at or after the configured hour
         val today = now.toLocalDate()
-        val lastBriefingDate = notificationPrefsRepository.getLastBriefingDate()
-        val shouldSendBriefing = PollenCheckLogic.shouldSendMorningBriefing(
-            enabled = prefs.morningBriefingEnabled,
-            lastBriefingDate = lastBriefingDate,
-            today = today,
-            currentHour = now.hour,
-            configuredHour = prefs.morningBriefingHour
-        )
+        val briefingOnly = inputData.getBoolean(BRIEFING_ONLY, false)
+        if (briefingOnly && !prefs.morningBriefingEnabled) return Result.success()
 
-        if (shouldSendBriefing) {
-            notificationPrefsRepository.setLastBriefingDate(today)
-        }
-
-        // Fetch conditions once per unique location
         val conditionsByLocation = mutableMapOf<Pair<Double, Double>, CurrentConditions>()
         val forecastByLocation = mutableMapOf<Pair<Double, Double>, ForecastDay?>()
-        for ((coords, _) in profilesByLocation) {
-            val result = airQualityRepository.getCurrentConditions(coords.first, coords.second)
-            val conditions = result.getOrNull() ?: return Result.retry()
-            conditionsByLocation[coords] = conditions
-
-            if (shouldSendBriefing) {
-                val forecastResult = airQualityRepository.getForecast(coords.first, coords.second, days = 1)
-                forecastByLocation[coords] = forecastResult.getOrNull()
-                    ?.find { it.date == today }
+        val due = mutableSetOf<String>()
+        val upcoming = mutableSetOf<LocalDateTime>()
+        var retry = false
+        for ((coords, household) in profilesByLocation) {
+            if (prefs.morningBriefingEnabled) {
+                val forecast = airQualityRepository.getForecast(coords.first, coords.second, days = 2)
+                    .getOrNull().orEmpty().associateBy { it.date }
+                forecastByLocation[coords] = forecast[today]
+                for (profile in household) {
+                    for (date in listOf(today, today.plusDays(1))) {
+                        val trigger = BriefingTiming.trigger(date, prefs.morningBriefingHour,
+                            prefs.leadMinutes, profile, forecast[date]?.hourlyReadings.orEmpty())
+                        if (trigger > now) upcoming.add(trigger)
+                        else if (date == today) due.add(profile.id)
+                    }
+                }
             }
+            if (briefingOnly && household.none { it.id in due }) continue
+            // Use the same hourly response for alerts and peak timing.
+            val current = forecastByLocation[coords]?.hourlyReadings?.find { it.hour.hour == now.hour }
+            val conditions = current?.let {
+                CurrentConditions(it.pollenReadings, it.europeanAqi, it.pm25, it.pm10, it.aqiSeverity, it.hour)
+            } ?: airQualityRepository.getCurrentConditions(coords.first, coords.second).getOrNull()
+            if (conditions == null) retry = true else conditionsByLocation[coords] = conditions
         }
+        // WorkManager persists delayed triggers across restarts. On wake, recheck preferences
+        // and forecast so obsolete requests cannot send early or duplicate a briefing.
+        upcoming.forEach { schedule(ctx, it) }
 
         var briefingCount = 0
         var thresholdCount = 0
@@ -109,7 +121,7 @@ class PollenCheckWorker(
             val conditions = conditionsByLocation[loc.latitude to loc.longitude] ?: return@forEachIndexed
 
             // Morning briefing
-            if (shouldSendBriefing) {
+            if (profile.id in due && notificationPrefsRepository.claimBriefing(profile.id, today)) {
                 val todayForecast = forecastByLocation[loc.latitude to loc.longitude]
                 val summary = buildMorningSummary(ctx, profile, conditions, todayForecast)
                 NotificationHelper.sendNotification(
@@ -123,6 +135,8 @@ class PollenCheckWorker(
                 )
                 briefingCount++
             }
+
+            if (briefingOnly) return@forEachIndexed
 
             // Threshold breach alerts
             if (prefs.thresholdAlertsEnabled) {
@@ -197,6 +211,8 @@ class PollenCheckWorker(
             }
         }
 
+        if (briefingOnly || retry) return if (retry) Result.retry() else Result.success()
+
         // Medication reminders
         val currentHour = now.hour
         val medicines = medicineRepository.getMedicines().first()
@@ -210,7 +226,7 @@ class PollenCheckWorker(
             for ((assignmentIndex, slotIndex, medicineId) in pending) {
                 val assignment = profile.medicineAssignments[assignmentIndex]
                 val medicine = medicines.find { it.id == medicineId } ?: continue
-                val notifId = MEDICATION_REMINDER_BASE_ID + index * 100 + assignmentIndex * 10 + slotIndex
+                val notifId = PollenCheckLogic.doseId(index, assignmentIndex, slotIndex)
                 NotificationHelper.sendMedicationReminder(
                     context = ctx,
                     notificationId = notifId,
@@ -391,11 +407,26 @@ class PollenCheckWorker(
     companion object {
         private const val TAG = "PollenCheckWorker"
         const val WORK_NAME = "pollen_check"
+        private const val BRIEFING_ONLY = "briefing_only"
+
+        fun replan(context: Context) = schedule(context, null)
+
+        private fun schedule(context: Context, time: LocalDateTime?) {
+            val instant = time?.atZone(ZoneId.systemDefault())?.toInstant()
+            val delay = instant?.let { Duration.between(java.time.Instant.now(), it).toMillis() } ?: 0L
+            val work = OneTimeWorkRequestBuilder<PollenCheckWorker>()
+                .setInputData(workDataOf(BRIEFING_ONLY to true))
+                .setInitialDelay(delay.coerceAtLeast(0L), TimeUnit.MILLISECONDS)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                "briefing_${instant ?: "settings"}",
+                if (time == null) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP, work
+            )
+        }
         private const val GPS_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000L // 6 hours
         private const val MORNING_BRIEFING_BASE_ID = 1000
         private const val THRESHOLD_ALERT_BASE_ID = 2000
         private const val COMPOUND_RISK_BASE_ID = 3000
-        private const val MEDICATION_REMINDER_BASE_ID = 4000
         private const val PRE_SEASON_ALERT_BASE_ID = 5000
         private const val SYMPTOM_REMINDER_BASE_ID = 6000
     }

@@ -21,7 +21,8 @@ data class NotificationPrefs(
     val symptomReminderEnabled: Boolean = true,
     val symptomReminderHour: Int = 20,
     val missedDoseEscalationEnabled: Boolean = true,
-    val missedDoseWindowMinutes: Int = 120
+    val missedDoseWindowMinutes: Int = 120,
+    val leadMinutes: Int = 90
 )
 
 private val Context.notificationPrefsDataStore by preferencesDataStore(name = "notification_prefs")
@@ -34,6 +35,7 @@ class NotificationPrefsRepository(
 
     private object Keys {
         val MORNING_ENABLED = booleanPreferencesKey("morning_briefing_enabled")
+        val LEAD = intPreferencesKey("briefing_lead")
         val MORNING_HOUR = intPreferencesKey("morning_briefing_hour")
         val THRESHOLD_ENABLED = booleanPreferencesKey("threshold_alerts_enabled")
         val COMPOUND_ENABLED = booleanPreferencesKey("compound_risk_enabled")
@@ -50,6 +52,7 @@ class NotificationPrefsRepository(
     fun getPrefs(): Flow<NotificationPrefs> = dataStore.data.map { prefs ->
         NotificationPrefs(
             morningBriefingEnabled = prefs[Keys.MORNING_ENABLED] ?: true,
+            leadMinutes = prefs[Keys.LEAD] ?: 90,
             morningBriefingHour = prefs[Keys.MORNING_HOUR] ?: 7,
             thresholdAlertsEnabled = prefs[Keys.THRESHOLD_ENABLED] ?: true,
             compoundRiskAlertsEnabled = prefs[Keys.COMPOUND_ENABLED] ?: true,
@@ -77,13 +80,22 @@ class NotificationPrefsRepository(
         dataStore.edit { it[Keys.COMPOUND_ENABLED] = enabled }
     }
 
-    suspend fun getLastBriefingDate(): LocalDate? {
-        val dateStr = dataStore.data.first()[Keys.LAST_BRIEFING_DATE] ?: return null
-        return LocalDate.parse(dateStr)
+    suspend fun setLeadMinutes(minutes: Int) {
+        dataStore.edit { it[Keys.LEAD] = minutes.coerceIn(30, 180) }
     }
 
-    suspend fun setLastBriefingDate(date: LocalDate) {
-        dataStore.edit { it[Keys.LAST_BRIEFING_DATE] = date.toString() }
+    // The hourly check and a delayed worker can wake together. Claim a profile only once.
+    suspend fun claimBriefing(id: String, date: LocalDate): Boolean {
+        val key = stringPreferencesKey("briefed_$id")
+        var claimed = false
+        dataStore.edit {
+            if (it[key] != date.toString() && it[Keys.LAST_BRIEFING_DATE] != date.toString()
+                && it[Keys.MORNING_ENABLED] != false) {
+                it[key] = date.toString()
+                claimed = true
+            }
+        }
+        return claimed
     }
 
     suspend fun setPreSeasonAlertsEnabled(enabled: Boolean) {

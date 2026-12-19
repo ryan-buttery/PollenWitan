@@ -102,6 +102,8 @@ fun SymptomTrendsScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        MedicineCard(uiState.comparisons)
+
         val hasData = uiState.snapshots.any { it.symptomRatings.isNotEmpty() }
 
         if (!hasData) {
