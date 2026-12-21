@@ -28,9 +28,12 @@ enum class TrendRange(val days: Long, @StringRes val labelRes: Int) {
     WEEK(7, R.string.trends_range_week),
     MONTH(30, R.string.trends_range_month),
     QUARTER(90, R.string.trends_range_quarter),
+    TWELVE_MONTHS(0, R.string.trends_twelve_months),
     LAST_YEAR(0, R.string.previous_year);
 
     fun dates(today: LocalDate): Pair<LocalDate, LocalDate> {
+        // Both endpoints are included in Room's date range.
+        if (this == TWELVE_MONTHS) return today.minusYears(1).plusDays(1) to today
         if (this != LAST_YEAR) return today.minusDays(days - 1) to today
         val january = today.withDayOfYear(1)
         return january.minusYears(1) to january.minusDays(1)

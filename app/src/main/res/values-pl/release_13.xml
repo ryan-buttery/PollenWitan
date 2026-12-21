@@ -7,7 +7,8 @@
     <string name="compare_key">Dzienne maksima · ▲ wyższa wartość · — brak danych</string>
     <string name="shortcut_today">Pyłki dzisiaj</string>
     <string name="shortcut_log">Zapisz objawy</string>
-    <string name="previous_year">Zeszły rok</string>
+    <string name="trends_twelve_months">12 miesięcy</string>
+    <string name="previous_year">%1$d</string>
     <string name="widget_none_tracked">Brak śledzonych alergenów</string>
     <string name="widget_stale">Nieaktualne</string>
     <string name="widget_now_peak">Teraz / maks.</string>

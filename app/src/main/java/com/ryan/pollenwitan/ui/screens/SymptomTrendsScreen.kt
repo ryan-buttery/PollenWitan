@@ -95,7 +95,7 @@ fun SymptomTrendsScreen(
                 FilterChip(
                     selected = uiState.range == range,
                     onClick = { viewModel.selectRange(range) },
-                    label = { Text(stringResource(range.labelRes)) }
+                    label = { Text(range.chipLabel(java.time.LocalDate.now())) }
                 )
             }
         }
@@ -292,3 +292,8 @@ private fun ChartSection(
         }
     }
 }
+
+@Composable
+internal fun TrendRange.chipLabel(today: java.time.LocalDate): String =
+    if (this == TrendRange.LAST_YEAR) stringResource(labelRes, dates(today).first.year)
+    else stringResource(labelRes)

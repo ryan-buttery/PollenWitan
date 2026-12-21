@@ -16,9 +16,10 @@ One widget uses Glance SizeMode.Exact. It preserves the receiver and adapts to l
 | Layout | Example at normal text size | Expected information |
 | --- | --- | --- |
 | Compact | 140 × 80 dp | High · Birch 72 |
-| Standard | 260 × 180 dp | Profile and refresh, location, fetch time, AQI, highest severity and current readings |
-| Expanded | 360 × 280 dp | Standard plus current / peak pairs, medication progress and available wind and rain |
+| Standard | 360 × 105 dp with three readings | Profile and refresh, location, fetch time, AQI, highest severity and current readings |
+| Expanded | 360 × 200 dp | Standard plus current / peak pairs, medication progress and available wind and rain |
 
+- [ ] With three allergens, medication, fresh readings and weather at default font size, shrink the full-width widget one row at a time. Check that the expanded layout still shows peaks, medication and weather at two rows and the standard layout shows all three readings at one row where the launcher provides the dimensions above. Confirm refresh still works. Record the smallest height for each layout.
 - [ ] On a **five-column grid**, drag from four columns to five and back at constant height. Repeat at short and tall heights. Check full names, extra readings per row or wider labels, correct alignment and no clipped values. Resize vertically through all three layouts. Repeat at both extremes on a second launcher with a four-column grid.
 - [ ] Repeat with English and Polish, light and dark themes and enlarged text. Verify the highest severity against the chosen profile’s thresholds. Confirm the label is understandable without colour. Check all six readings, medication progress after confirmation and refresh, and missing weather fields.
 - [ ] Pin the widget to the second profile in Settings. Switch the dashboard to the first. Refresh, then restore the default widget profile. Check the location and values. Tap the body to open the app. Use refresh in both larger layouts. Verify that same-key upgrades retain the widget.
@@ -32,8 +33,8 @@ One widget uses Glance SizeMode.Exact. It preserves the receiver and adapts to l
 
 ## Medical history and sharing
 
-- [ ] **Last year (#9)** — In Symptom Trends select Last year. Verify 1 January through 31 December of the previous calendar year, including 29 February when applicable. Tap a recorded day, change profiles and return to 7, 30 and 90 days. Check CSV still includes older entries.
-- [ ] **Allergy report (#22)** — In airplane mode open Settings → Allergy report. Verify the default 30 days includes today. Try 90 days, Last year, a single day, a reversed range, future dates and invalid input. Only valid ranges should enable sharing.
+- [ ] **Last year (#9)** — In Symptom Trends select 12 months. Check this spring’s entries in December and exclude entries on or before the same date a year ago. Then select the numbered year chip. Verify 1 January through 31 December of the previous calendar year, including 29 February when applicable. Tap a recorded day, change profiles and return to 7, 30 and 90 days. Check CSV still includes older entries.
+- [ ] **Allergy report (#22)** — In airplane mode open Settings → Allergy report. Verify the default 30 days includes today. Try 90 days, 12 months, the numbered previous calendar year, a single day, a reversed range, future dates and invalid input. Only valid ranges should enable sharing.
 - [ ] Share HTML to a local destination, open it offline and preview printing. Check name, asthma, personal thresholds, weekly scores, logged days and best/worst weeks. Each day counts once regardless of how many symptoms were rated. Missing days carry no score.
 - [ ] Check confirmed doses against medication history. Estimated totals use the current schedule. Compare suggestions and correlations with the corresponding screens for matching dates. Check sparse data and an empty profile. Confirm special characters display literally, private notes and other profiles are absent, and cancelling sharing leaves stored data intact.
 - [ ] Run the [1.2 regression checks](device-testing-1.2.0.md), especially dark-mode calendar contrast, notifications, diary notes and backup restore.

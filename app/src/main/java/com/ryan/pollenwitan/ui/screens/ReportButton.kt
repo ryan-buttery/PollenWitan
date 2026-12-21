@@ -46,12 +46,12 @@ internal fun ReportButton(profiles: List<UserProfile>) {
                     FilterChip(selected == profile, { selected = profile }, { Text(profile.displayName) }, enabled = !busy)
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(TrendRange.MONTH, TrendRange.QUARTER, TrendRange.LAST_YEAR).forEach { range ->
+                    listOf(TrendRange.MONTH, TrendRange.QUARTER, TrendRange.TWELVE_MONTHS, TrendRange.LAST_YEAR).forEach { range ->
                         val (a, b) = range.dates(today)
                         FilterChip(start == a && end == b, {
                             from = a.toString()
                             to = b.toString()
-                        }, { Text(stringResource(range.labelRes)) }, enabled = !busy)
+                        }, { Text(range.chipLabel(today)) }, enabled = !busy)
                     }
                 }
                 OutlinedTextField(from, { from = it }, label = { Text(stringResource(R.string.report_from)) },

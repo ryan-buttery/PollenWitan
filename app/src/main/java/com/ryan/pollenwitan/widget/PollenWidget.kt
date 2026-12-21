@@ -1,6 +1,7 @@
 package com.ryan.pollenwitan.widget
 
 import android.content.Context
+import android.graphics.Paint
 import androidx.compose.runtime.*
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.SizeMode
@@ -52,10 +53,10 @@ class PollenWidget : GlanceAppWidget() {
 
 @Composable
 @androidx.glance.GlanceComposable
-private fun Line(text: String, modifier: GlanceModifier = GlanceModifier, bold: Boolean = false) {
-    Text(text, modifier, style = TextStyle(
+private fun WidgetLayout.Line(text: String, modifier: GlanceModifier = GlanceModifier, bold: Boolean = false) {
+    Text(text, modifier.padding(vertical = lineInsetDp.dp), style = TextStyle(
         color = ColorProvider(if (bold) Color(0xFFBDFFBE) else Color(0xFFF2FFF2)),
-        fontSize = if (bold) 14.sp else 13.sp,
+        fontSize = ((if (bold) 14 else 13) + extraTextSp).sp,
         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal
     ), maxLines = 1)
 }
@@ -65,9 +66,17 @@ private fun Line(text: String, modifier: GlanceModifier = GlanceModifier, bold: 
 private fun WidgetContent(data: PollenWidgetData, context: Context) {
     val size = LocalSize.current
     val scale = context.resources.configuration.fontScale.coerceAtLeast(1f)
-    val width = size.width.value / scale
-    val detail = widgetDetail(size.width.value, size.height.value, scale)
-    val expanded = detail == WidgetDetail.Expanded
+    val layout = data.layoutFor(size.width.value, size.height.value, scale)
+    val contentWidth = (size.width.value - 16) / scale
+    // Measure the actual localised label and values before falling back to an abbreviation.
+    val paint = remember(layout.extraTextSp) { Paint().apply { textSize = 13f + layout.extraTextSp } }
+    fun readingText(item: WidgetAllergenReading): String {
+        val values = " " + item.value + if (layout.detail == WidgetDetail.Expanded) " / " + item.peak else ""
+        val full = item.name + values
+        return if (paint.measureText(full) + 6 <= contentWidth / layout.columns) full
+            else item.abbreviation + values
+    }
+    val expanded = layout.detail == WidgetDetail.Expanded
     val launch = Intent(context, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
     }
@@ -76,45 +85,48 @@ private fun WidgetContent(data: PollenWidgetData, context: Context) {
     val incomplete = data.readings.any { it.severity == null }
     val stale = if (data.stale) context.getString(R.string.widget_stale) + " · " else ""
     Box(GlanceModifier.fillMaxSize().cornerRadius(16.dp).background(Color(0xFF0A1F0A))
-        .clickable(actionStartActivity(launch)).padding(8.dp), contentAlignment = Alignment.CenterStart) {
+        .clickable(actionStartActivity(launch)).padding(horizontal = 8.dp, vertical = WIDGET_VERTICAL_INSET.dp),
+        contentAlignment = Alignment.CenterStart) {
         Column(GlanceModifier.fillMaxWidth()) {
-            if (detail == WidgetDetail.Compact) {
+            if (layout.detail == WidgetDetail.Compact) {
                 if (highest?.severity == null || incomplete) {
                     Text(data.message.ifEmpty { context.getString(R.string.widget_no_data) }, style = TextStyle(
                         color = ColorProvider(Color.White), fontSize = 13.sp), maxLines = 2)
                 } else {
-                    Line(if (data.stale) context.getString(R.string.widget_stale) else summary, bold = true)
-                    val name = if (width >= 135) highest.name else highest.abbreviation
-                    Line(if (data.stale) data.timestamp else name + " " + highest.value +
-                        if (width > 220) " · " + data.locationName else "")
+                    layout.Line(if (data.stale) context.getString(R.string.widget_stale) else summary, bold = true)
+                    layout.Line(if (data.stale) data.timestamp else readingText(highest) +
+                        if (contentWidth > 220) " · " + data.locationName else "")
                 }
             } else {
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Line(data.profileName, GlanceModifier.defaultWeight(), true)
-                    Line("↻ " + context.getString(R.string.widget_refresh),
-                        GlanceModifier.clickable(actionRunCallback<WidgetRefreshAction>()).padding(6.dp))
+                    layout.Line(data.profileName, GlanceModifier.defaultWeight(), true)
+                    layout.Line("↻ " + context.getString(R.string.widget_refresh),
+                        GlanceModifier.clickable(actionRunCallback<WidgetRefreshAction>()).padding(REFRESH_INSET.dp))
                 }
                 if (highest == null) {
-                    Line(data.message)
+                    layout.Line(data.message)
                 } else {
-                    Line(data.locationName, GlanceModifier.fillMaxWidth())
-                    Line(stale + data.timestamp + " · " + data.aqi, bold = true)
+                    layout.Line(data.locationName, GlanceModifier.fillMaxWidth())
                     val status = if (incomplete) context.getString(R.string.widget_no_data) else summary
-                    Line(status + if (expanded) " · " + context.getString(R.string.widget_now_peak) else "")
+                    val updated = stale + data.timestamp + " · " + data.aqi
+                    if (layout.inlineStatus) {
+                        layout.Line("$updated · $status", bold = true)
+                    } else {
+                        layout.Line(updated, bold = true)
+                        layout.Line(status + if (expanded) " · " + context.getString(R.string.widget_now_peak) else "")
+                    }
                     Column(GlanceModifier.fillMaxWidth()) {
-                        val columns = if (width >= (if (expanded) 465 else 360)) 3 else 2
-                        data.readings.chunked(columns).forEach { pair ->
+                        val columns = layout.columns
+                        data.readings.chunked(columns).forEach { row ->
                             Row(GlanceModifier.fillMaxWidth()) {
-                                pair.forEach { item ->
-                                    val name = if (width / columns >= (if (expanded) 155 else 120)) item.name else item.abbreviation
-                                    Line(name + " " + item.value + if (expanded) " / " + item.peak else "",
-                                        GlanceModifier.defaultWeight())
+                                row.forEach { item ->
+                                    layout.Line(readingText(item), GlanceModifier.defaultWeight())
                                 }
                             }
                         }
                     }
-                    if (expanded && data.medication.isNotEmpty()) Line(data.medication)
-                    if (expanded && data.weather.isNotEmpty()) Line(data.weather)
+                    if (expanded && data.medication.isNotEmpty()) layout.Line(data.medication)
+                    if (expanded && data.weather.isNotEmpty()) layout.Line(data.weather)
                 }
             }
         }
