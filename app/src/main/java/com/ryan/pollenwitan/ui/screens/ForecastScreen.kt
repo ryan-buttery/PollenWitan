@@ -62,6 +62,13 @@ import java.time.format.DateTimeFormatter
 fun ForecastScreen(viewModel: ForecastViewModel = viewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    var comparing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (comparing) {
+        androidx.activity.compose.BackHandler { comparing = false }
+        LocationComparison(uiState, viewModel) { comparing = false }
+        return
+    }
+
     when (val forecast = uiState.forecastState) {
         is ForecastState.Loading -> {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -81,10 +88,13 @@ fun ForecastScreen(viewModel: ForecastViewModel = viewModel()) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
                 )
+                Button(onClick = { comparing = true }) { Text(stringResource(R.string.compare_places)) }
                 Button(onClick = viewModel::refresh) { Text(stringResource(R.string.common_retry)) }
             }
         }
         is ForecastState.Success -> ForecastContent(
+            prediction = uiState.prediction,
+            compare = { comparing = true },
             days = forecast.days,
             fetchedAtMillis = forecast.fetchedAtMillis,
             profiles = uiState.profiles,
@@ -100,6 +110,8 @@ fun ForecastScreen(viewModel: ForecastViewModel = viewModel()) {
 
 @Composable
 private fun ForecastContent(
+    prediction: com.ryan.pollenwitan.domain.SymptomPrediction?,
+    compare: () -> Unit,
     days: List<ForecastDay>,
     fetchedAtMillis: Long,
     profiles: List<UserProfile>,
@@ -138,6 +150,18 @@ private fun ForecastContent(
         )
         if (profiles.size > 1) {
             Spacer(modifier = Modifier.height(16.dp))
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Text(stringResource(R.string.predict_title), fontWeight = FontWeight.Bold)
+                Text(if (prediction == null) stringResource(R.string.predict_empty)
+                    else stringResource(R.string.predict_detail, prediction.severity.toLabel(),
+                        prediction.score, prediction.similarDays))
+            }
+        }
+        androidx.compose.material3.TextButton(onClick = compare) {
+            Text(stringResource(R.string.compare_places))
         }
 
         var legendExpanded by remember { mutableStateOf(false) }

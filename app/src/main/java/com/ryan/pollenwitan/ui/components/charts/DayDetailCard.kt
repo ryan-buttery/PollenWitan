@@ -158,11 +158,9 @@ fun DayDetailCard(
             }
 
             // Medication adherence
-            if (detail.dosesExpected > 0) {
+            if (detail.dosesExpected > 0 && detail.dosesConfirmed > 0) {
                 Spacer(modifier = Modifier.height(8.dp))
-                val percent = if (detail.dosesExpected > 0) {
-                    (detail.dosesConfirmed * 100) / detail.dosesExpected
-                } else 0
+                val percent = ((detail.dosesConfirmed * 100) / detail.dosesExpected).coerceAtMost(100)
                 Text(
                     text = stringResource(R.string.trends_medication_title) + ": " +
                         stringResource(R.string.trends_adherence_percent, percent),

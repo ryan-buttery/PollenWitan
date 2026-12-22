@@ -27,7 +27,17 @@ import java.time.LocalDate
 enum class TrendRange(val days: Long, @StringRes val labelRes: Int) {
     WEEK(7, R.string.trends_range_week),
     MONTH(30, R.string.trends_range_month),
-    QUARTER(90, R.string.trends_range_quarter)
+    QUARTER(90, R.string.trends_range_quarter),
+    TWELVE_MONTHS(0, R.string.trends_twelve_months),
+    LAST_YEAR(0, R.string.previous_year);
+
+    fun dates(today: LocalDate): Pair<LocalDate, LocalDate> {
+        // Both endpoints are included in Room's date range.
+        if (this == TWELVE_MONTHS) return today.minusYears(1).plusDays(1) to today
+        if (this != LAST_YEAR) return today.minusDays(days - 1) to today
+        val january = today.withDayOfYear(1)
+        return january.minusYears(1) to january.minusDays(1)
+    }
 }
 
 data class DaySnapshot(
@@ -39,7 +49,13 @@ data class DaySnapshot(
     val peakPm10: Double = 0.0,
     val dosesConfirmed: Int = 0,
     val dosesExpected: Int = 0
-)
+) {
+    // A schedule alone is not evidence that a dose was missed.
+    val adherence: Float?
+        get() = if (dosesConfirmed > 0 && dosesExpected > 0) {
+            (dosesConfirmed.toFloat() / dosesExpected).coerceAtMost(1f)
+        } else null
+}
 
 data class SymptomTrendsUiState(
     val profiles: List<UserProfile> = emptyList(),
@@ -91,8 +107,7 @@ class SymptomTrendsViewModel(application: Application) : AndroidViewModel(applic
                 )
             )
         } else {
-            val endDate = LocalDate.now()
-            val startDate = endDate.minusDays(params.range.days - 1)
+            val (startDate, endDate) = params.range.dates(LocalDate.now())
             val expectedDosesPerDay = SymptomTrendsLogic.expectedDosesPerDay(
                 profile.medicineAssignments
             )
@@ -113,7 +128,7 @@ class SymptomTrendsViewModel(application: Application) : AndroidViewModel(applic
                 }
                 val snapshots = SymptomTrendsLogic.buildSnapshots(
                     entries, doseHistory, expectedDosesPerDay,
-                    startDate, params.range.days, json
+                    startDate, endDate.toEpochDay() - startDate.toEpochDay() + 1, json
                 )
 
                 val symptomNames = snapshots.flatMap { it.symptomRatings.keys }.distinct()

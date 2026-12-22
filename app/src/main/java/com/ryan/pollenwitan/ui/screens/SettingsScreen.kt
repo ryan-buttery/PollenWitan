@@ -621,6 +621,9 @@ fun SettingsScreen(viewModel: SettingsViewModel = viewModel()) {
 
                 Spacer(modifier = Modifier.height(12.dp))
 
+                ReportButton(uiState.profiles)
+                Spacer(modifier = Modifier.height(12.dp))
+
                 OutlinedButton(
                     onClick = {
                         if (uiState.profiles.size == 1) {

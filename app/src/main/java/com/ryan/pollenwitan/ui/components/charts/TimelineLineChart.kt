@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ryan.pollenwitan.ui.theme.ForestTheme
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 data class LineChartPoint(
     val date: LocalDate,
@@ -113,24 +112,10 @@ fun TimelineLineChart(
                 )
             }
 
-            // X-axis date labels
-            val tickEvery = when {
-                dates.size <= 10 -> 1
-                dates.size <= 35 -> 5
-                else -> 15
-            }
-            dates.forEachIndexed { index, date ->
-                if (index % tickEvery == 0 || index == dates.lastIndex) {
-                    val x = leftMargin + if (dates.size > 1) chartWidth * index / (dates.size - 1) else chartWidth / 2
-                    val label = date.format(DateTimeFormatter.ofPattern("d/M"))
-                    drawText(
-                        textMeasurer = textMeasurer,
-                        text = label,
-                        topLeft = Offset(x - 12.dp.toPx(), size.height - bottomMargin + 4.dp.toPx()),
-                        style = TextStyle(color = textColor, fontSize = 9.sp)
-                    )
-                }
-            }
+            drawDateLabels(
+                dates, textMeasurer, textColor, leftMargin, chartWidth,
+                size.height - bottomMargin + 4.dp.toPx(), centredOnBars = false
+            )
 
             // Draw series
             seriesColors.forEach { (seriesName, color) ->

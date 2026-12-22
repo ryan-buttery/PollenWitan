@@ -5,7 +5,8 @@ import java.time.LocalDateTime
 data class PollenReading(
     val type: PollenType,
     val value: Double,
-    val severity: SeverityLevel
+    val severity: SeverityLevel,
+    val available: Boolean = true
 )
 
 data class CurrentConditions(
@@ -16,7 +17,8 @@ data class CurrentConditions(
     val aqiSeverity: SeverityLevel,
     val timestamp: LocalDateTime,
     val fetchedAtMillis: Long = System.currentTimeMillis(),
-    val weather: WeatherConditions? = null
+    val weather: WeatherConditions? = null,
+    val aqiAvailable: Boolean = true
 )
 
 /**

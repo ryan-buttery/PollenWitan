@@ -91,11 +91,11 @@ fun SymptomTrendsScreen(
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            TrendRange.entries.forEach { range ->
+            TrendRange.entries.filterNot { it == TrendRange.LAST_YEAR }.forEach { range ->
                 FilterChip(
                     selected = uiState.range == range,
                     onClick = { viewModel.selectRange(range) },
-                    label = { Text(stringResource(range.labelRes)) }
+                    label = { Text(range.chipLabel(java.time.LocalDate.now())) }
                 )
             }
         }
@@ -106,7 +106,10 @@ fun SymptomTrendsScreen(
 
         val hasData = uiState.snapshots.any { it.symptomRatings.isNotEmpty() }
 
-        if (!hasData) {
+        val adherenceData = uiState.snapshots.mapNotNull { day ->
+            day.adherence?.let { BarChartPoint(day.date, it) }
+        }
+        if (!hasData && adherenceData.isEmpty()) {
             Text(
                 text = stringResource(R.string.trends_no_data),
                 style = MaterialTheme.typography.bodyMedium,
@@ -117,31 +120,33 @@ fun SymptomTrendsScreen(
             val selectedDate = uiState.selectedDay?.date
 
             // Symptom severity chart
-            ChartSection(title = stringResource(R.string.trends_symptoms_title)) {
-                val symptomColors = uiState.symptomNames.mapIndexed { index, name ->
-                    name to SymptomSeriesColors[index % SymptomSeriesColors.size]
-                }.toMap()
+            if (hasData) {
+                ChartSection(title = stringResource(R.string.trends_symptoms_title)) {
+                    val symptomColors = uiState.symptomNames.mapIndexed { index, name ->
+                        name to SymptomSeriesColors[index % SymptomSeriesColors.size]
+                    }.toMap()
 
-                val symptomData = uiState.snapshots
-                    .filter { it.symptomRatings.isNotEmpty() }
-                    .map { snapshot ->
-                        LineChartPoint(
-                            date = snapshot.date,
-                            values = snapshot.symptomRatings.mapValues { it.value.toFloat() }
-                        )
-                    }
+                    val symptomData = uiState.snapshots
+                        .filter { it.symptomRatings.isNotEmpty() }
+                        .map { snapshot ->
+                            LineChartPoint(
+                                date = snapshot.date,
+                                values = snapshot.symptomRatings.mapValues { it.value.toFloat() }
+                            )
+                        }
 
-                TimelineLineChart(
-                    data = symptomData,
-                    seriesColors = symptomColors,
-                    yRange = 0f..5f,
-                    yTickCount = 5,
-                    selectedDate = selectedDate,
-                    onDateTapped = { viewModel.selectDay(it) }
-                )
+                    TimelineLineChart(
+                        data = symptomData,
+                        seriesColors = symptomColors,
+                        yRange = 0f..5f,
+                        yTickCount = 5,
+                        selectedDate = selectedDate,
+                        onDateTapped = { viewModel.selectDay(it) }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
 
             // Peak pollen chart
             val pollenSnapshots = uiState.snapshots.filter { it.pollenLevels.isNotEmpty() }
@@ -216,18 +221,8 @@ fun SymptomTrendsScreen(
             }
 
             // Medication adherence chart
-            val hasAdherence = uiState.snapshots.any { it.dosesExpected > 0 }
-            if (hasAdherence) {
+            if (adherenceData.isNotEmpty()) {
                 ChartSection(title = stringResource(R.string.trends_medication_title)) {
-                    val adherenceData = uiState.snapshots
-                        .filter { it.dosesExpected > 0 }
-                        .map { snapshot ->
-                            BarChartPoint(
-                                date = snapshot.date,
-                                value = snapshot.dosesConfirmed.toFloat() / snapshot.dosesExpected
-                            )
-                        }
-
                     TimelineBarChart(
                         data = adherenceData,
                         selectedDate = selectedDate,
@@ -292,3 +287,8 @@ private fun ChartSection(
         }
     }
 }
+
+@Composable
+internal fun TrendRange.chipLabel(today: java.time.LocalDate): String =
+    if (this == TrendRange.LAST_YEAR) stringResource(labelRes, dates(today).first.year)
+    else stringResource(labelRes)

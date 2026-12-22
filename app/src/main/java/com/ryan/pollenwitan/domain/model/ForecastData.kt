@@ -9,7 +9,8 @@ data class HourlyReading(
     val europeanAqi: Int,
     val pm25: Double,
     val pm10: Double,
-    val aqiSeverity: SeverityLevel
+    val aqiSeverity: SeverityLevel,
+    val aqiAvailable: Boolean = true
 )
 
 enum class DayPeriod(val displayName: String, val hourRange: IntRange) {

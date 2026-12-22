@@ -11,6 +11,7 @@ class WidgetRefreshWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        WidgetDataProvider.refresh(applicationContext)
         PollenWidget().updateAll(applicationContext)
         return Result.success()
     }
