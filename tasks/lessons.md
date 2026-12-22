@@ -179,3 +179,9 @@ Sensitive data (profiles, medicine assignments, location settings) remains in En
 - Check actual hourly values when testing Open-Meteo queries. A successful response can contain only nulls for unsupported fields. The daily forecast now requests best_match, cams_europe and cams_global together. Keep the per-hour global fallback when changing the mapping.
 - Test chart fills against both the page and the off-season track. Translucent greens made low intensity look darker than off-season in dark mode. Opaque fills and increasing bar heights make the order visible without relying on colour alone.
 - GitHub-hosted debug builds use a new signing key per run. Export test data before uninstalling a previous debug build. Production builds use the release certificate pinned in the signing workflow.
+
+## 1.3.0 — History and widget sizing
+
+- In December, the previous calendar year excludes the most recent pollen season. Trends uses a rolling 12 months. The report also offers the numbered previous calendar year.
+- A medication schedule alone does not establish a missed dose. Check that the chart omits unrecorded days and keeps partial confirmations.
+- Test short widgets across four and five columns. Account for the number of reading rows, optional medication and weather lines, and text scale when choosing a layout.

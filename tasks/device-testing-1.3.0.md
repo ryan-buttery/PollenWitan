@@ -1,6 +1,6 @@
 # PollenWitan 1.3.0 · Android device test plan
 
-**Status** — Final retest focuses on Symptom Trends. The widget and HTML report received positive feedback on the preceding build. Record the build commit, phone, Android version, launcher, grid, language and text size. For failures, include steps and a redacted screenshot. Use fictional health data throughout.
+**Status** — Device testing passed on `30d76fb`, including the final Symptom Trends retest. The checklist below is retained for repeat testing. Record the build commit, phone, Android version, launcher, grid, language and text size. For failures, include steps and a redacted screenshot. Use fictional health data throughout.
 
 ## Final Trends retest
 
