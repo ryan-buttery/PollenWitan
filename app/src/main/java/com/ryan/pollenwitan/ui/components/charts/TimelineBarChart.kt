@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.sp
 import com.ryan.pollenwitan.ui.theme.ForestTheme
 import com.ryan.pollenwitan.ui.theme.SeverityColors
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 data class BarChartPoint(
     val date: LocalDate,
@@ -90,26 +89,12 @@ fun TimelineBarChart(
                 )
             }
 
-            // X-axis date labels
-            val tickEvery = when {
-                dates.size <= 10 -> 1
-                dates.size <= 35 -> 5
-                else -> 15
-            }
             val barWidth = chartWidth / dates.size
-            val gap = 2.dp.toPx()
-
-            dates.forEachIndexed { index, date ->
-                if (index % tickEvery == 0 || index == dates.lastIndex) {
-                    val x = leftMargin + barWidth * index + barWidth / 2
-                    drawText(
-                        textMeasurer = textMeasurer,
-                        text = date.format(DateTimeFormatter.ofPattern("d/M")),
-                        topLeft = Offset(x - 12.dp.toPx(), size.height - bottomMargin + 4.dp.toPx()),
-                        style = TextStyle(color = textColor, fontSize = 9.sp)
-                    )
-                }
-            }
+            val gap = minOf(2.dp.toPx(), barWidth * 0.25f)
+            drawDateLabels(
+                dates, textMeasurer, textColor, leftMargin, chartWidth,
+                size.height - bottomMargin + 4.dp.toPx(), centredOnBars = true
+            )
 
             // Draw bars
             sortedData.forEachIndexed { index, point ->

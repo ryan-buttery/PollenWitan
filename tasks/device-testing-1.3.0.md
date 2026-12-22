@@ -1,6 +1,13 @@
 # PollenWitan 1.3.0 · Android device test plan
 
-**Status** — Device checks are pending. Record the build commit, phone, Android version, launcher, grid, language and text size. For failures, include steps and a redacted screenshot. Use fictional health data throughout.
+**Status** — Final retest focuses on Symptom Trends. The widget and HTML report received positive feedback on the preceding build. Record the build commit, phone, Android version, launcher, grid, language and text size. For failures, include steps and a redacted screenshot. Use fictional health data throughout.
+
+## Final Trends retest
+
+- [ ] Select 12 months. Confirm the four choices are 7 days, 30 days, 90 days and 12 months. The previous calendar year should still be available in Allergy report.
+- [ ] Check the first and last date labels on each graph at normal and enlarged text sizes. Dates should remain readable without overlapping.
+- [ ] Look for partial and full confirmations on the medication chart. Tap a diary day with no dose confirmations on another graph and check that its detail card omits the medication percentage.
+- [ ] Check a range with no confirmed doses, then one with only dose records. The chart should disappear in the first case and show recorded days in the second.
 
 ## Installation and setup
 
@@ -33,7 +40,8 @@ One widget uses Glance SizeMode.Exact. It preserves the receiver and adapts to l
 
 ## Medical history and sharing
 
-- [ ] **Last year (#9)** — In Symptom Trends select 12 months. Check this spring’s entries in December and exclude entries on or before the same date a year ago. Then select the numbered year chip. Verify 1 January through 31 December of the previous calendar year, including 29 February when applicable. Tap a recorded day, change profiles and return to 7, 30 and 90 days. Check CSV still includes older entries.
+- [ ] **Last year (#9)** — In Symptom Trends select 12 months. Check this spring’s entries in December and exclude entries on or before the same date a year ago. Check that the numbered year chip appears only in the report. Tap a recorded day, change profiles and return to 7, 30 and 90 days. Check CSV still includes older entries.
+- [ ] **Medication adherence** — Use a short run of dose confirmations inside a 12-month range. Verify the bars span only recorded days, including partial doses. Tap the first and last bars and check the dates. Confirm there are no overlapping date labels. Undo the last confirmation on a day and check it disappears. With no confirmations the chart should be hidden.
 - [ ] **Allergy report (#22)** — In airplane mode open Settings → Allergy report. Verify the default 30 days includes today. Try 90 days, 12 months, the numbered previous calendar year, a single day, a reversed range, future dates and invalid input. Only valid ranges should enable sharing.
 - [ ] Share HTML to a local destination, open it offline and preview printing. Check name, asthma, personal thresholds, weekly scores, logged days and best/worst weeks. Each day counts once regardless of how many symptoms were rated. Missing days carry no score.
 - [ ] Check confirmed doses against medication history. Estimated totals use the current schedule. Compare suggestions and correlations with the corresponding screens for matching dates. Check sparse data and an empty profile. Confirm special characters display literally, private notes and other profiles are absent, and cancelling sharing leaves stored data intact.

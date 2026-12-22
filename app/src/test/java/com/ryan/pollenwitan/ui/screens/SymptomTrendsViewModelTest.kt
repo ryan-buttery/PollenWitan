@@ -9,8 +9,27 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import com.ryan.pollenwitan.ui.components.charts.dateIndices
 
 class SymptomTrendsViewModelTest {
+
+    @Test fun onlyConfirmedDaysWithAScheduleContributeToAdherence() {
+        val day = DaySnapshot(LocalDate.of(2026, 1, 1), dosesExpected = 4)
+        val days = listOf(day, day.copy(dosesConfirmed = 1), day.copy(dosesConfirmed = 4),
+            day.copy(dosesConfirmed = 2, dosesExpected = 0), day.copy(dosesConfirmed = 5))
+        assertEquals(listOf(0.25f, 1f, 1f), days.mapNotNull { it.adherence })
+    }
+
+    @Test fun dateTicksFitTheAvailableWidthIncludingTheLastDate() {
+        assertEquals(emptyList<Int>(), dateIndices(0, 300f, 40f))
+        assertEquals(listOf(0), dateIndices(1, 300f, 40f))
+        for (count in listOf(7, 30, 74, 95, 365, 366)) {
+            val indices = dateIndices(count, 300f, 40f)
+            assertEquals(0, indices.first())
+            assertEquals(count - 1, indices.last())
+            assertTrue(indices.zipWithNext().all { (a, b) -> (b - a) * 300f / (count - 1) >= 40f })
+        }
+    }
 
     private val json = Json { ignoreUnknownKeys = true }
 

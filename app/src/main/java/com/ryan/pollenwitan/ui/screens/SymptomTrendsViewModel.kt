@@ -49,7 +49,13 @@ data class DaySnapshot(
     val peakPm10: Double = 0.0,
     val dosesConfirmed: Int = 0,
     val dosesExpected: Int = 0
-)
+) {
+    // A schedule alone is not evidence that a dose was missed.
+    val adherence: Float?
+        get() = if (dosesConfirmed > 0 && dosesExpected > 0) {
+            (dosesConfirmed.toFloat() / dosesExpected).coerceAtMost(1f)
+        } else null
+}
 
 data class SymptomTrendsUiState(
     val profiles: List<UserProfile> = emptyList(),
