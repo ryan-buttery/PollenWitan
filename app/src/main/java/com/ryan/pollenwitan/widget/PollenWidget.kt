@@ -84,7 +84,7 @@ private fun WidgetContent(data: PollenWidgetData, context: Context) {
     val summary = highest?.severity?.toLabel(context) ?: context.getString(R.string.widget_no_data)
     val incomplete = data.readings.any { it.severity == null }
     val stale = if (data.stale) context.getString(R.string.widget_stale) + " · " else ""
-    Box(GlanceModifier.fillMaxSize().cornerRadius(16.dp).background(Color(0xFF0A1F0A))
+    Box(GlanceModifier.fillMaxSize().cornerRadius(16.dp).background(Color(0xCC0A1F0A))
         .clickable(actionStartActivity(launch)).padding(horizontal = 8.dp, vertical = WIDGET_VERTICAL_INSET.dp),
         contentAlignment = Alignment.CenterStart) {
         Column(GlanceModifier.fillMaxWidth()) {
