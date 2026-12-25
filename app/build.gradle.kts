@@ -135,7 +135,7 @@ dependencies {
     implementation("androidx.glance:glance-material3:1.1.1")
 
     // WorkManager
-    implementation("androidx.work:work-runtime-ktx:2.11.2")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
 
     // Ktor
     val ktorVersion = "3.6.2"
